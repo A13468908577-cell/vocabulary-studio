@@ -82,6 +82,7 @@ body{overflow-x:clip}
     <p class="home-rank" id="homeRank"></p>
     <progress id="homeProgress" aria-label="下一级进度" value="0" max="100"></progress>
     <p class="home-goal" id="homeGoal"></p>
+    <p class="home-goal" id="homeAnnual"></p>
   </div>
   <div class="mountain" id="homeMountain" aria-hidden="true"><span class="sun"></span><span class="ridge distant"></span><span class="ridge peak"></span><span class="ridge face"></span><span class="ridge foreground"></span></div>
 </div>
@@ -133,7 +134,7 @@ let catalogRequest;
 const keyName = 'vocabulary-studio.collegiate.v1';
 const appearanceDefaults = {englishFont:'Times New Roman',chineseFont:'PingFang SC',englishSize:76,chineseSize:64,background:'#252525',foreground:'#f2f0eb'};
 const stageNames = ['','新词','第二轮','第三轮','第四轮'];
-const empty = {words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},mastery:null,appearance:appearanceDefaults};
+const empty = {words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},mastery:null,ranking:null,appearance:appearanceDefaults};
 let practiceMode = 'new';
 let state = {...empty};
 let apiKey = '';
@@ -205,14 +206,41 @@ function practiceQueue(mode,passes,order) {
 }
 const levels = [
   {name:'山麓', required:0, altitude:'0 米'},
-  {name:'青峰', required:100, altitude:'1,000 米'},
-  {name:'云峰', required:500, altitude:'2,500 米'},
-  {name:'雪峰', required:1500, altitude:'4,500 米'},
-  {name:'天际峰', required:3000, altitude:'6,500 米'},
-  {name:'巅峰', required:5000, altitude:'8,849 米'}
+  {name:'青峰', required:1000, altitude:'1,000 米'},
+  {name:'云峰', required:2000, altitude:'2,500 米'},
+  {name:'雪峰', required:3500, altitude:'4,500 米'},
+  {name:'天际线', required:5500, altitude:'6,500 米'},
+  {name:'巅峰', required:8000, altitude:'8,849 米'}
 ];
 const rankNumber = new Intl.NumberFormat('zh-CN');
 let onHome = true;
+function calendarYear() {
+  return new Date().getFullYear();
+}
+function annualKnown(ranking) {
+  return state.wordOrder.filter(id => own(state.mastery,id) && state.mastery[id] === 'known'
+    && own(ranking.firstYears,id) && ranking.firstYears[id] === ranking.year).length;
+}
+function updateRanking(year=calendarYear()) {
+  const previous = state.ranking;
+  if (!previous) {
+    const firstYears = Object.fromEntries(state.wordOrder.filter(id => own(state.mastery,id) && state.mastery[id] === 'known')
+      .map(id => [id,year]));
+    state.ranking = {year,base:0,firstYears};
+    return true;
+  }
+  if (year <= previous.year) return false;
+  const base = year === previous.year+1 && annualKnown(previous)+previous.base >= levels[4].required
+    ? levels[2].required : 0;
+  state.ranking = {year,base,firstYears:previous.firstYears};
+  return true;
+}
+function noteMastery(id) {
+  state.mastery = {...state.mastery,[id]:'known'};
+  if (!own(state.ranking.firstYears,id)) {
+    state.ranking.firstYears = {...state.ranking.firstYears,[id]:state.ranking.year};
+  }
+}
 function rankIndex(count) {
   return levels.findLastIndex(level => count >= level.required);
 }
@@ -224,6 +252,7 @@ function showHome(isHome, focus = false) {
   if (isHome) {
     finishSwipe();
     stopAudio();
+    if (updateRanking()) { save(); render(); }
     el('homeOpen').setAttribute('aria-current','page');
     if (focus) el('homeHeading').focus();
   } else {
@@ -238,15 +267,18 @@ function mountLevels() {
   ).join('');
 }
 function renderHome(count) {
-  const index = rankIndex(count);
+  const earned = annualKnown(state.ranking);
+  const score = earned + state.ranking.base;
+  const index = rankIndex(score);
   const level = levels[index];
   const next = levels[index+1];
   el('homeTotal').textContent = rankNumber.format(count);
   el('homeRank').textContent = level.name + ' · 海拔 ' + level.altitude;
   el('homeMountain').dataset.peak = index;
   el('homeProgress').max = next ? next.required-level.required : 1;
-  el('homeProgress').value = next ? count-level.required : 1;
-  el('homeGoal').textContent = next ? '距' + next.name + '还差 ' + rankNumber.format(next.required-count) + ' 词' : '已达最高等级';
+  el('homeProgress').value = next ? score-level.required : 1;
+  el('homeGoal').textContent = next ? '距' + next.name + '还差 ' + rankNumber.format(next.required-score) + ' 词' : '已达最高等级';
+  el('homeAnnual').textContent = state.ranking.year + ' 年新增掌握 ' + rankNumber.format(earned) + ' 词' + (state.ranking.base ? ' · 云峰起步' : '');
   el('resumeStudy').hidden = state.queue.length === 0;
   el('resumeStudy').textContent = current() ? '继续背诵' : '查看上次练习';
   Array.from(el('levelGrid').children).forEach((item,tier) => {
@@ -269,6 +301,7 @@ function start(queue,mode) {
 }
 function current() { return state.queue[state.index]; }
 function render() {
+  if (updateRanking()) save();
   const words = state.wordOrder;
   const totalMastered = words.filter(id => own(state.mastery,id) && state.mastery[id] === 'known').length;
   renderHome(totalMastered);
@@ -314,6 +347,7 @@ function render() {
 function move(offset, wrong=false, known=false) {
   if (swipeExit) return;
   resetSwipeMotion();
+  updateRanking();
   const entry = current();
   if ((offset > 0 && !entry) || (offset < 0 && (state.index === 0 || state.mode === 'test'))) return;
   stopAudio();
@@ -323,7 +357,7 @@ function move(offset, wrong=false, known=false) {
       state.mistakes = {...state.mistakes,[entry.id]:(own(state.mistakes,entry.id) ? state.mistakes[entry.id] : 0)+1};
       state.mastery = {...state.mastery,[entry.id]:'miss'};
     }
-    if (known) state.mastery = {...state.mastery,[entry.id]:'known'};
+    if (known) noteMastery(entry.id);
     if (state.mode === 'catalog' || (state.mode === 'new' && state.stage === 1)) state.seen = {...state.seen,[entry.id]:true};
   }
   state.index += offset;
@@ -386,6 +420,7 @@ document.addEventListener('fullscreenchange',()=>el('fullscreen').textContent = 
 function makeBackup() {
   return {
     version: 1,
+    ranking: state.ranking,
     words: state.wordOrder.map(id => ({
       ...state.words[id],
       mastery: own(state.mastery,id) ? state.mastery[id] : null,
@@ -394,6 +429,7 @@ function makeBackup() {
   };
 }
 el('backupExport').onclick = () => {
+  if (updateRanking()) { save(); render(); }
   const data = new Blob([JSON.stringify(makeBackup(),null,2)],{type:'application/json'});
   const url = URL.createObjectURL(data);
   const link = document.createElement('a');
@@ -588,7 +624,8 @@ function finishSwipe() {
   const entry = current();
   if (!result || !entry) return;
   state.testResults = {...state.testResults,[entry.id]:result};
-  if (result === 'known') state.mastery = {...state.mastery,[entry.id]:result};
+  updateRanking();
+  if (result === 'known') noteMastery(entry.id);
   move(1,result === 'miss');
 }
 
@@ -693,6 +730,7 @@ document.addEventListener('keydown',event => {
   event.preventDefault();
   actions[key]();
 });
+window.addEventListener('focus',() => { if (updateRanking()) { save(); render(); } });
 mountLevels();
 applyAppearance();
 render();
