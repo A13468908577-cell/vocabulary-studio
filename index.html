@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Vocabulary Studio</title>
+<style>
+:root{color-scheme:dark;background:#252525;color:#F2F0EB;font:16px/1.5 "PingFang SC",system-ui,sans-serif;--muted:#c0bab0;--line:#58544d;--accent:#e8c48c}
+*{box-sizing:border-box}body{margin:0}main{width:min(1060px,100% - 36px);margin:auto}header,nav,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line)}h1{font:400 clamp(26px,4vw,38px)/1 "Times New Roman",serif;margin:0}h2{margin:0 0 14px}button,input,textarea{font:inherit;color:inherit}button{background:transparent;border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer}button:hover:not(:disabled),button:focus-visible{border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}.primary{background:var(--accent);color:#252525;border-color:var(--accent)}.meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);margin-top:24px}progress{width:100%;height:8px;accent-color:var(--accent);display:block;margin:12px 0 20px}.card{display:grid;justify-items:center;align-content:center;gap:14px;width:100%;min-height:clamp(240px,47vh,540px);padding:28px 18px;background:#2d2c2a;border-radius:16px}.word,.meaning{font-weight:400;letter-spacing:1px;line-height:1.14;overflow-wrap:anywhere;max-width:100%;white-space:pre-wrap}.word{font-family:"Times New Roman",serif;font-size:clamp(40px,11vw,76px)}.meaning{font-family:"PingFang SC","Noto Sans CJK SC",sans-serif;font-size:clamp(28px,8vw,64px)}.hint,.muted,small{color:var(--muted)}.controls{justify-content:center;margin-top:16px}.center{text-align:center}.status{min-height:1.5em;color:var(--accent)}footer{justify-content:space-between;border-top:1px solid var(--line);padding:18px 0 24px;color:var(--muted);font-size:14px}a{color:inherit}.credit{display:flex;align-items:center;gap:10px}dialog{width:min(650px,100% - 28px);max-height:88vh;overflow:auto;background:#252525;color:inherit;border:1px solid var(--line);border-radius:16px;padding:22px}dialog::backdrop{background:#0009}textarea,input{width:100%;padding:10px;background:#303030;border:1px solid var(--line);border-radius:6px}textarea{min-height:170px}label{display:block;margin:10px 0 5px}li{margin:12px 0}li button{margin-left:10px}[hidden]{display:none!important}
+</style>
+<main>
+<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="importOpen">导入词表</button><button id="newDeck">练新词</button><button id="bookOpen">错词本</button><button id="settingsOpen">发音设置</button></nav></header>
+<div class="meta"><span id="mode"></span><span id="count"></span></div>
+<progress id="progress" aria-label="本组学习进度" value="0" max="1"></progress>
+<button class="card" id="card" aria-label="翻面">
+<span class="word" id="word" lang="en"></span><span class="meaning" id="meaning"></span><span class="hint" id="hint"></span>
+</button>
+<div class="row controls"><button id="back">上一张</button><button id="flip">翻面</button><button id="audio">真人发音</button><button id="wrong">标为错词</button><button class="primary" id="next">下一张</button><button id="fullscreen">全屏</button></div>
+<p class="status center" id="status" role="status"></p>
+<footer><span>Space 翻面并朗读 · Enter 下一张 · ← 上一张 · R 重播 · F 全屏 · Esc 退出</span><a class="credit" id="dictionary" href="https://www.merriam-webster.com/" target="_blank" rel="noopener noreferrer"><img src="https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png" width="50" height="50" alt="Merriam-Webster"><span>Merriam-Webster's Collegiate<sup>®</sup> Dictionary</span></a></footer>
+</main>
+<dialog id="importDialog"><h2>导入词表</h2><p class="muted">每行一词，三列用 Tab 或竖线 | 隔开。提示可留空，权重可作为第四列填写（1–10）。同名词会更新。</p><form id="importForm"><label for="paste">英文 | 中文 | 提示 | 权重</label><textarea id="paste" required placeholder="cruel | 残忍的 | a cruel joke | 3"></textarea><p id="importError" role="status"></p><div class="row"><button class="primary">导入并练习</button><button type="button" data-close>关闭</button></div></form></dialog>
+<dialog id="bookDialog"><h2>错词本</h2><p id="bookCount"></p><div class="row"><button class="primary" id="review">开始四轮复习</button><button data-close>关闭</button></div><ul id="book"></ul></dialog>
+<dialog id="settingsDialog"><h2>真人美音</h2><p class="muted">密钥保存在这个浏览器。播放时，查词请求会将密钥直接发送给 Merriam-Webster。</p><form id="keyForm"><label for="apiKey">Collegiate Dictionary API Key</label><input id="apiKey" type="password" autocomplete="off" spellcheck="false"><p><a href="https://www.dictionaryapi.com/register/index" target="_blank" rel="noopener noreferrer">注册 Merriam-Webster API</a></p><div class="row"><button class="primary">保存设置</button><button type="button" id="clearKey">清除密钥</button><button type="button" data-close>关闭</button></div></form></dialog>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const stateKey = 'vocabulary-studio.state.v1';
+const keyName = 'vocabulary-studio.collegiate.v1';
+const empty = {words:{},mistakes:{},queue:[],index:0,mode:'new',seen:{}};
+let state = {...empty};
+let apiKey = '';
+let storageAvailable = true;
+try {
+  state = {...empty, ...JSON.parse(localStorage.getItem(stateKey) || '{}')};
+  apiKey = localStorage.getItem(keyName) || '';
+} catch { storageAvailable = false; }
+let flipped = false;
+let audioGeneration = 0;
+const player = new Audio();
+const recordings = new Map();
+const own = (object, key) => Object.hasOwn(object, key);
+const normalize = word => word.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+const message = text => el('status').textContent = text;
+function save() {
+  try { localStorage.setItem(stateKey, JSON.stringify(state)); }
+  catch { storageAvailable = false; message('此浏览器无法保存进度。'); }
+}
+function parse(text) {
+  const words = new Map();
+  const bad = [];
+  text.split(/\r?\n/).forEach((line,i) => {
+    if (!line.trim()) return;
+    const [word, meaning, hint='', weight='1', ...extra] = line.split(line.includes('\t') ? '\t' : '|').map(cell => cell.trim());
+    const value = Number(weight || 1);
+    if (!word || !meaning || extra.length || !Number.isInteger(value) || value < 1 || value > 10) { bad.push(i+1); return; }
+    words.set(normalize(word),{word,meaning,hint,weight:value});
+  });
+  return {words,bad};
+}
+function weighted(ids, weight) {
+  return ids.map(id => [id, -Math.log(1 - Math.random()) / weight(id)])
+    .sort((a,b) => a[1]-b[1]).map(item => item[0]);
+}
+function newQueue() {
+  const ids = Object.keys(state.words);
+  const weight = id => state.words[id].weight;
+  const unseen = ids.filter(id => !own(state.seen,id));
+  const seen = ids.filter(id => own(state.seen,id));
+  const queue = [...weighted(unseen,weight), ...weighted(seen,weight)].slice(0,150);
+  while (queue.length && queue.length < 150) {
+    const order = weighted(ids,weight);
+    if (order.length > 1 && order[0] === queue.at(-1)) order.push(order.shift());
+    queue.push(...order.slice(0,150-queue.length));
+  }
+  return queue.map(id => ({id,round:0}));
+}
+function reviewQueue() {
+  const ids = Object.keys(state.mistakes).filter(id => own(state.words,id));
+  return [1,2,3,4].flatMap(round => weighted(ids,()=>1).map(id => ({id,round})));
+}
+function stopAudio() { audioGeneration++; player.pause(); }
+function start(queue,mode) {
+  stopAudio();
+  state = {...state,queue,index:0,mode};
+  flipped = false;
+  message('');
+  save();
+  render();
+}
+function current() { return state.queue[state.index]; }
+function render() {
+  const entry = current();
+  const term = entry && state.words[entry.id];
+  const total = state.queue.length;
+  el('mode').textContent = state.mode === 'new' ? '新词练习' : (entry ? '错词复习 · 第 ' + entry.round + ' / 4 轮' : '错词复习');
+  el('count').textContent = '已完成 ' + state.index + ' / ' + total;
+  el('progress').max = total || 1;
+  el('progress').value = state.index;
+  el('word').textContent = term?.word || '';
+  el('meaning').textContent = flipped ? term?.meaning || '' : '';
+  el('hint').textContent = term ? (flipped ? '' : state.mode === 'new' && !own(state.seen,entry.id) && term.hint ? '提示 · ' + term.hint : '点击翻面') : total ? '本组练习完成' : '导入词表后开始练习';
+  el('card').disabled = !term;
+  el('card').setAttribute('aria-label',term ? [term.word,el('meaning').textContent,el('hint').textContent,'翻面'].filter(Boolean).join(' · ') : el('hint').textContent);
+  for (const id of ['flip','audio','wrong','next']) el(id).disabled = !term;
+  el('back').disabled = state.index === 0;
+  el('newDeck').disabled = Object.keys(state.words).length === 0;
+  el('bookOpen').textContent = '错词本 · ' + Object.keys(state.mistakes).length;
+  el('dictionary').href = 'https://www.merriam-webster.com/' + (term ? 'dictionary/' + encodeURIComponent(term.word) : '');
+}
+function move(offset, wrong=false) {
+  const entry = current();
+  if (offset > 0 && !entry || offset < 0 && state.index === 0) return;
+  stopAudio();
+  message('');
+  if (offset > 0) {
+    if (wrong) state.mistakes = {...state.mistakes,[entry.id]:(own(state.mistakes,entry.id) ? state.mistakes[entry.id] : 0)+1};
+    if (state.mode === 'new') state.seen = {...state.seen,[entry.id]:true};
+  }
+  state.index += offset;
+  flipped = false;
+  save();
+  render();
+}
+function recordingUrl(id) {
+  if (!/^[a-z0-9_-]+$/i.test(id || '')) return null;
+  const folder = id.startsWith('bix') ? 'bix' : id.startsWith('gg') ? 'gg' : /^[a-z]/i.test(id) ? id[0].toLowerCase() : 'number';
+  return 'https://media.merriam-webster.com/audio/prons/en/us/mp3/' + folder + '/' + id + '.mp3';
+}
+async function pronounce(quiet=false) {
+  const entry = current();
+  if (!entry) return;
+  if (!apiKey) { if (!quiet) message('请在发音设置中输入 API Key，也可点击页脚词典链接试听。'); return; }
+  stopAudio();
+  const generation = audioGeneration;
+  const word = state.words[entry.id].word;
+  message('正在查找真人录音…');
+  try {
+    let url = recordings.get(entry.id);
+    if (!url) {
+      const endpoint = new URL('https://www.dictionaryapi.com/api/v3/references/collegiate/json/' + encodeURIComponent(word));
+      endpoint.searchParams.set('key',apiKey);
+      const response = await fetch(endpoint,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+      if (generation !== audioGeneration) return;
+      if (response.status === 429) { message('查询次数达到上限，请稍后再试。'); return; }
+      if (!response.ok) { message('韦氏词典拒绝了查询，请检查 Collegiate API Key。'); return; }
+      const data = await response.json();
+      if (generation !== audioGeneration) return;
+      if (!Array.isArray(data)) { message('请检查 Collegiate API Key。'); return; }
+      const matches = data.filter(item => item?.meta?.id?.split(':')[0].toLowerCase() === entry.id || item?.meta?.stems?.includes(entry.id));
+      url = matches.flatMap(item => item.hwi?.prs || []).map(pr => recordingUrl(pr.sound?.audio)).find(Boolean);
+      if (!url) { message('未找到真人录音，可点击页脚打开词典。'); return; }
+      recordings.set(entry.id,url);
+    }
+    if (player.src !== url) player.src = url;
+    player.currentTime = 0;
+    await player.play();
+    if (generation === audioGeneration) message('正在播放真人美音');
+  } catch {
+    if (generation === audioGeneration) message('发音暂时不可用，请检查网络，或点击页脚词典链接。');
+  }
+}
+player.addEventListener('ended',()=>message(''));
+function flip() {
+  if (!current()) return;
+  flipped = !flipped;
+  render();
+  if (flipped) void pronounce(true);
+}
+async function fullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch { message('此浏览器当前无法进入全屏。'); }
+}
+document.addEventListener('fullscreenchange',()=>el('fullscreen').textContent = document.fullscreenElement ? '退出全屏' : '全屏');
+el('importOpen').onclick = () => el('importDialog').showModal();
+el('newDeck').onclick = () => start(newQueue(),'new');
+el('importForm').onsubmit = event => {
+  event.preventDefault();
+  const {words,bad} = parse(el('paste').value);
+  if (bad.length || !words.size) {
+    el('importError').textContent = bad.length ? '请检查第 ' + bad.join('、') + ' 行的格式。' : '请输入至少一行词表。';
+    return;
+  }
+  state.words = {...state.words,...Object.fromEntries(words)};
+  el('paste').value = '';
+  el('importError').textContent = '';
+  el('importDialog').close();
+  start(newQueue(),'new');
+  if (storageAvailable) message('已导入 ' + words.size + ' 个词。');
+};
+function renderBook() {
+  const ids = Object.keys(state.mistakes);
+  el('bookCount').textContent = ids.length ? ids.length + ' 个错词 · 每词每轮出现一次' : '错词本还是空的。';
+  el('review').disabled = !ids.length;
+  el('book').replaceChildren(...ids.map(id => {
+    const item = document.createElement('li');
+    const term = state.words[id];
+    item.textContent = term.word + ' · ' + term.meaning + ' · 错 ' + state.mistakes[id] + ' 次';
+    const remove = document.createElement('button');
+    remove.textContent = '移除';
+    remove.setAttribute('aria-label','移除 ' + term.word);
+    remove.onclick = () => { delete state.mistakes[id]; save(); render(); renderBook(); };
+    item.append(remove);
+    return item;
+  }));
+}
+el('bookOpen').onclick = () => { renderBook(); el('bookDialog').showModal(); };
+el('review').onclick = () => { el('bookDialog').close(); start(reviewQueue(),'review'); };
+el('settingsOpen').onclick = () => { el('apiKey').value = apiKey; el('settingsDialog').showModal(); };
+function setKey(value) {
+  stopAudio();
+  recordings.clear();
+  apiKey = value;
+  el('apiKey').value = '';
+  try {
+    if (apiKey) localStorage.setItem(keyName,apiKey);
+    else localStorage.removeItem(keyName);
+    message(apiKey ? '密钥已保存在此浏览器。' : '已清除密钥。');
+  } catch { message('浏览器无法保存设置。'); }
+  el('settingsDialog').close();
+}
+el('keyForm').onsubmit = event => { event.preventDefault(); setKey(el('apiKey').value.trim()); };
+el('clearKey').onclick = () => setKey('');
+for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => button.closest('dialog').close();
+el('card').onclick = el('flip').onclick = flip;
+el('next').onclick = () => move(1);
+el('back').onclick = () => move(-1);
+el('wrong').onclick = () => move(1,true);
+el('audio').onclick = () => pronounce();
+el('fullscreen').onclick = fullscreen;
+document.addEventListener('keydown',event => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+  if (event.target.matches('input,textarea,select,[contenteditable]')) return;
+  const actions = {' ':flip, Enter:()=>move(1), ArrowLeft:()=>move(-1), r:()=>pronounce(), f:fullscreen};
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if ((key === ' ' || key === 'Enter') && event.target.closest('button:not(#card),a') && event.target.matches(':focus-visible')) return;
+  if (!own(actions,key)) return;
+  event.preventDefault();
+  actions[key]();
+});
+render();
+if (!storageAvailable) message('此浏览器无法读取本地存档。');
+</script>
+</html>
