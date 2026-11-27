@@ -15,9 +15,22 @@
 select{width:100%;font:inherit;border:1px solid var(--line);border-radius:6px;padding:8px}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0 14px;margin-bottom:18px}
 input[type=color]{min-height:42px;padding:4px}
+@property --swipe-strength{syntax:"<percentage>";inherits:true;initial-value:0%}
+@property --swipe-opacity{syntax:"<number>";inherits:true;initial-value:0}
+body{overflow-x:clip}
+.card{position:relative;isolation:isolate;transform-origin:50% 76%}
 .card.testing{touch-action:pan-y;user-select:none;cursor:grab}
-.card.dragging{cursor:grabbing}.card.drag-left{background:#813633;color:#fff}.card.drag-right{background:#265f43;color:#fff}
-.card.drag-left .hint,.card.drag-right .hint{color:inherit}
+.card.dragging{cursor:grabbing}
+.card[data-swipe]{border-color:color-mix(in srgb,var(--swipe-color) var(--swipe-strength),var(--line))}
+.card[data-swipe="miss"]{--swipe-color:#ec7676;--swipe-tint:#813633}
+.card[data-swipe="known"]{--swipe-color:#71d3a0;--swipe-tint:#265f43}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:var(--swipe-opacity,0);background:linear-gradient(125deg,var(--swipe-tint,transparent),transparent 125%)}
+.swipe-label{pointer-events:none;position:absolute;top:14px;padding:4px 10px;border:1px solid currentColor;border-radius:7px;background:#252525;color:var(--swipe-color);opacity:0;font-size:14px;letter-spacing:1px}
+.card[data-swipe="miss"] .swipe-label{left:14px;transform:rotate(-5deg)}
+.card[data-swipe="known"] .swipe-label{right:14px;transform:rotate(5deg)}
+.card[data-swipe] .swipe-label{opacity:var(--swipe-strength)}
+.card[data-ready] .swipe-label{box-shadow:0 0 12px color-mix(in srgb,var(--swipe-color) 26%,transparent)}
+@media(prefers-reduced-motion:reduce){.card[data-swipe] .swipe-label{transform:none}}
 #grade{justify-content:center;margin-top:12px}.miss{background:#813633;color:#fff}.known{background:#265f43;color:#fff}
 </style>
 <main>
@@ -25,6 +38,7 @@ input[type=color]{min-height:42px;padding:4px}
 <div class="meta"><span id="mode"></span><span id="count"></span></div>
 <progress id="progress" aria-label="本组学习进度" value="0" max="1"></progress>
 <button class="card" id="card" aria-label="翻面">
+<span class="swipe-label" id="swipeLabel" aria-hidden="true"></span>
 <span class="word" id="word" lang="en"></span><span class="meaning" id="meaning"></span><span class="hint" id="hint"></span>
 </button>
 <div class="row controls"><button id="back">上一张</button><button id="flip">翻面</button><button id="audio">真人发音</button><button id="wrong">标为错词</button><button class="primary" id="next">下一张</button><button id="fullscreen">全屏</button></div>
@@ -128,6 +142,7 @@ function practiceQueue(mode,passes,order) {
 }
 function stopAudio() { audioGeneration++; player.pause(); }
 function start(queue,mode) {
+  finishSwipe();
   stopAudio();
   state = {...state,queue,index:0,mode};
   if (mode === 'test') state.testResults = {};
@@ -175,6 +190,8 @@ function render() {
   el('dictionary').href = 'https://www.merriam-webster.com/' + (term ? 'dictionary/' + encodeURIComponent(term.word) : '');
 }
 function move(offset, wrong=false) {
+  if (swipeExit) return;
+  resetSwipeMotion();
   const entry = current();
   if ((offset > 0 && !entry) || (offset < 0 && (state.index === 0 || state.mode === 'test'))) return;
   stopAudio();
@@ -228,7 +245,7 @@ async function pronounce(quiet=false) {
 }
 player.addEventListener('ended',()=>message(''));
 function flip() {
-  if (!current()) return;
+  if (!current() || swipeExit) return;
   flipped = !flipped;
   render();
   if (flipped) void pronounce(true);
@@ -331,46 +348,114 @@ el('appearanceForm').onsubmit = event => {
   message('外观已保存。');
   save();
 };
-function grade(result) {
+const card = el('card');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let drag = null;
+let swipeMotion = null;
+let swipeExit = null;
+let ignoreClickUntil = 0;
+
+function resetSwipeMotion() {
+  swipeMotion?.cancel();
+  swipeMotion = null;
+  drag = null;
+  delete card.dataset.swipe;
+  delete card.dataset.ready;
+  card.classList.remove('dragging');
+  for (const name of ['transform','--swipe-strength','--swipe-opacity']) card.style.removeProperty(name);
+}
+
+function finishSwipe() {
+  const result = swipeExit;
+  swipeExit = null;
+  resetSwipeMotion();
   const entry = current();
-  if (state.mode !== 'test' || !entry) return;
+  if (!result || !entry) return;
   state.testResults = {...state.testResults,[entry.id]:result};
   move(1,result === 'miss');
 }
+
+function paintSwipe(dx,dy,threshold) {
+  const direction = Math.sign(dx);
+  const strength = Math.min(Math.abs(dx)/threshold,1);
+  const x = direction * (Math.min(Math.abs(dx),threshold)*.9 + Math.max(0,Math.abs(dx)-threshold)*.28);
+  const y = Math.max(-16,Math.min(16,dy*.18));
+  const angle = Math.max(-11,Math.min(11,x*.075));
+  if (!reducedMotion.matches) card.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + angle + 'deg)';
+  card.dataset.swipe = dx < 0 ? 'miss' : 'known';
+  card.toggleAttribute('data-ready',strength === 1);
+  card.style.setProperty('--swipe-strength',Math.round(strength*100) + '%');
+  card.style.setProperty('--swipe-opacity',strength*.85);
+  el('swipeLabel').textContent = dx < 0 ? '未掌握' : '已掌握';
+}
+
+function returnCard() {
+  const from = card.style.transform;
+  const direction = card.dataset.swipe;
+  const tint = card.style.getPropertyValue('--swipe-opacity');
+  const label = card.style.getPropertyValue('--swipe-strength');
+  resetSwipeMotion();
+  if (!from || reducedMotion.matches) return;
+  // Keep the direction colors during the return, then clear them together.
+  card.dataset.swipe = direction;
+  swipeMotion = card.animate([
+    {transform:from,'--swipe-strength':label,'--swipe-opacity':tint},
+    {transform:'none','--swipe-strength':'0%','--swipe-opacity':'0'}
+  ],{duration:250,easing:'cubic-bezier(.2,.76,.28,1)'});
+  swipeMotion.onfinish = resetSwipeMotion;
+}
+
+function grade(result) {
+  if (state.mode !== 'test' || !current() || swipeExit) return;
+  const direction = result === 'miss' ? -1 : 1;
+  const from = card.style.transform || 'none';
+  resetSwipeMotion();
+  swipeExit = result;
+  if (reducedMotion.matches) { finishSwipe(); return; }
+  paintSwipe(direction*100,0,100);
+  card.style.transform = from;
+  swipeMotion = card.animate([
+    {transform:from,opacity:1,offset:0},
+    {opacity:.85,offset:.5},
+    {transform:'translate(' + direction*110 + 'vw,-20px) rotate(' + direction*19 + 'deg)',opacity:0,offset:1}
+  ],{duration:250,easing:'cubic-bezier(.26,.64,.48,1)',fill:'forwards'});
+  swipeMotion.onfinish = () => {
+    finishSwipe();
+    if (current()) {
+      swipeMotion = card.animate([{transform:'translateY(7px) scale(.987)',opacity:.48},{transform:'none',opacity:1}],
+        {duration:200,easing:'cubic-bezier(.2,.72,.25,1)'});
+    }
+  };
+}
+
 el('miss').onclick = () => grade('miss');
 el('known').onclick = () => grade('known');
-const card = el('card');
-let drag = null;
-let ignoreClickUntil = 0;
-function resetDrag() {
-  drag = null;
-  card.classList.remove('dragging','drag-left','drag-right');
-  card.style.transform = '';
-}
 card.addEventListener('pointerdown',event => {
-  if (state.mode !== 'test' || !current() || !event.isPrimary || event.button !== 0) return;
-  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,dx:0};
+  if (state.mode !== 'test' || !current() || swipeExit || !event.isPrimary || event.button !== 0) return;
+  resetSwipeMotion();
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,axis:null,dx:0,threshold:Math.max(64,Math.min(118,card.offsetWidth*.14))};
   card.setPointerCapture(event.pointerId);
 });
 card.addEventListener('pointermove',event => {
   if (drag?.id !== event.pointerId) return;
   const dx = event.clientX-drag.x;
   const dy = event.clientY-drag.y;
-  if (Math.abs(dx) <= Math.abs(dy) && !drag.dx) return;
+  if (!drag.axis && Math.max(Math.abs(dx),Math.abs(dy)) >= 8) drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+  if (drag.axis !== 'x') return;
   drag.dx = dx;
-  card.classList.toggle('dragging',Math.abs(dx)>8);
-  card.classList.toggle('drag-left',dx < -18);
-  card.classList.toggle('drag-right',dx > 18);
-  card.style.transform = 'translateX(' + Math.max(-90,Math.min(90,dx*.45)) + 'px)';
+  card.classList.add('dragging');
+  paintSwipe(dx,dy,drag.threshold);
 });
 card.addEventListener('pointerup',event => {
   if (drag?.id !== event.pointerId) return;
-  const dx = drag.dx;
-  resetDrag();
-  if (Math.abs(dx)>12) ignoreClickUntil = performance.now()+400;
-  if (Math.abs(dx)>=64) grade(dx<0 ? 'miss' : 'known');
+  const {dx,axis,threshold} = drag;
+  if (axis) ignoreClickUntil = performance.now()+400;
+  if (axis === 'x' && Math.abs(dx)>=threshold) grade(dx<0 ? 'miss' : 'known');
+  else returnCard();
 });
-for (const event of ['pointercancel','lostpointercapture']) card.addEventListener(event,resetDrag);
+for (const type of ['pointercancel','lostpointercapture']) card.addEventListener(type,event => {
+  if (drag?.id === event.pointerId) returnCard();
+});
 card.onclick = event => {
   if (!event.detail || performance.now() > ignoreClickUntil) flip();
 };
