@@ -35,6 +35,7 @@ body{overflow-x:clip}
 </style>
 <main>
 <header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
+<p class="muted" id="masterySummary" aria-label="词汇掌握统计"></p>
 <div class="meta"><span id="mode"></span><span id="count"></span></div>
 <progress id="progress" aria-label="本组学习进度" value="0" max="1"></progress>
 <button class="card" id="card" aria-label="翻面">
@@ -73,7 +74,7 @@ const stateKey = 'vocabulary-studio.state.v1';
 const keyName = 'vocabulary-studio.collegiate.v1';
 const appearanceDefaults = {englishFont:'Times New Roman',chineseFont:'PingFang SC',englishSize:76,chineseSize:64,background:'#252525',foreground:'#f2f0eb'};
 const stageNames = ['','新词','第二轮','第三轮','第四轮'];
-const empty = {words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},appearance:appearanceDefaults};
+const empty = {words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},mastery:null,appearance:appearanceDefaults};
 let practiceMode = 'new';
 let state = {...empty};
 let apiKey = '';
@@ -83,6 +84,9 @@ try {
   apiKey = localStorage.getItem(keyName) || '';
   state.wordOrder = [...new Set([...state.wordOrder,...Object.keys(state.words)])];
 } catch { storageAvailable = false; }
+if (state.mastery === null) {
+  state.mastery = {...Object.fromEntries(Object.keys(state.mistakes).map(id => [id,'miss'])), ...state.testResults};
+}
 let flipped = false;
 let audioGeneration = 0;
 const player = new Audio();
@@ -154,6 +158,10 @@ function start(queue,mode) {
 }
 function current() { return state.queue[state.index]; }
 function render() {
+  const words = state.wordOrder;
+  const totalMastered = words.filter(id => own(state.mastery,id) && state.mastery[id] === 'known').length;
+  const unmastered = words.filter(id => own(state.mastery,id) && state.mastery[id] === 'miss').length;
+  el('masterySummary').textContent = '已掌握 ' + totalMastered + ' / ' + words.length + ' · 未掌握 ' + unmastered + ' · 未测试 ' + (words.length-totalMastered-unmastered);
   const entry = current();
   const term = entry && state.words[entry.id];
   const total = state.queue.length;
@@ -197,7 +205,10 @@ function move(offset, wrong=false) {
   stopAudio();
   message('');
   if (offset > 0) {
-    if (wrong) state.mistakes = {...state.mistakes,[entry.id]:(own(state.mistakes,entry.id) ? state.mistakes[entry.id] : 0)+1};
+    if (wrong) {
+      state.mistakes = {...state.mistakes,[entry.id]:(own(state.mistakes,entry.id) ? state.mistakes[entry.id] : 0)+1};
+      state.mastery = {...state.mastery,[entry.id]:'miss'};
+    }
     if (state.mode === 'new' && state.stage === 1) state.seen = {...state.seen,[entry.id]:true};
   }
   state.index += offset;
@@ -372,6 +383,7 @@ function finishSwipe() {
   const entry = current();
   if (!result || !entry) return;
   state.testResults = {...state.testResults,[entry.id]:result};
+  if (result === 'known') state.mastery = {...state.mastery,[entry.id]:result};
   move(1,result === 'miss');
 }
 
