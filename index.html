@@ -34,7 +34,7 @@ body{overflow-x:clip}
 #grade{justify-content:center;margin-top:12px}.miss{background:#813633;color:#fff}.known{background:#265f43;color:#fff}
 </style>
 <main>
-<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
+<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
 <p class="muted" id="masterySummary" aria-label="词汇掌握统计"></p>
 <div class="meta"><span id="mode"></span><span id="count"></span></div>
 <progress id="progress" aria-label="本组学习进度" value="0" max="1"></progress>
@@ -194,6 +194,7 @@ function render() {
   el('back').disabled = testing || state.index === 0;
   el('newDeck').disabled = Object.keys(state.words).length === 0;
   el('testOpen').disabled = el('newDeck').disabled;
+  el('backupExport').disabled = el('newDeck').disabled;
   el('bookOpen').textContent = '错词本 · ' + Object.keys(state.mistakes).length;
   el('dictionary').href = 'https://www.merriam-webster.com/' + (term ? 'dictionary/' + encodeURIComponent(term.word) : '');
 }
@@ -268,6 +269,27 @@ async function fullscreen() {
   } catch { message('此浏览器当前无法进入全屏。'); }
 }
 document.addEventListener('fullscreenchange',()=>el('fullscreen').textContent = document.fullscreenElement ? '退出全屏' : '全屏');
+function makeBackup() {
+  return {
+    version: 1,
+    words: state.wordOrder.map(id => ({
+      ...state.words[id],
+      mastery: own(state.mastery,id) ? state.mastery[id] : null,
+      mistakes: own(state.mistakes,id) ? state.mistakes[id] : 0
+    }))
+  };
+}
+el('backupExport').onclick = () => {
+  const data = new Blob([JSON.stringify(makeBackup(),null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'Vocabulary-Studio-Backup.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+};
 el('importOpen').onclick = () => el('importDialog').showModal();
 el('newDeck').onclick = () => openPractice('new');
 el('testOpen').onclick = () => openPractice('test');
