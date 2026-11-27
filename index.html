@@ -32,9 +32,10 @@ body{overflow-x:clip}
 .card[data-ready] .swipe-label{box-shadow:0 0 12px color-mix(in srgb,var(--swipe-color) 26%,transparent)}
 @media(prefers-reduced-motion:reduce){.card[data-swipe] .swipe-label{transform:none}}
 #grade{justify-content:center;margin-top:12px}.miss{background:#813633;color:#fff}.known{background:#265f43;color:#fff}
+.catalog-list{list-style:none;margin:12px 0;padding:0}.catalog-list li{margin:0;border-bottom:1px solid var(--line)}.catalog-list button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:0;padding:12px 8px}.catalog-list button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.catalog-list small{white-space:nowrap}
 </style>
 <main>
-<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
+<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="catalogOpen">选择词表</button><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
 <p class="muted" id="masterySummary" aria-label="词汇掌握统计"></p>
 <div class="meta"><span id="mode"></span><span id="count"></span></div>
 <progress id="progress" aria-label="本组学习进度" value="0" max="1"></progress>
@@ -48,6 +49,7 @@ body{overflow-x:clip}
 <p class="status center" id="status" role="status"></p>
 <footer><span>Space 翻面并朗读 · Enter 下一张 · ← 上一张 · R 重播 · F 全屏 · Esc 退出</span><a class="credit" id="dictionary" href="https://www.merriam-webster.com/" target="_blank" rel="noopener noreferrer"><img src="https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png" width="50" height="50" alt="Merriam-Webster"><span>Merriam-Webster's Collegiate<sup>®</sup> Dictionary</span></a></footer>
 </main>
+<dialog id="catalogDialog" aria-labelledby="catalogTitle"><h2 id="catalogTitle">选择词表</h2><p class="muted" id="catalogStatus" role="status"></p><ul class="catalog-list" id="catalogList"></ul><div class="row"><button id="catalogBack" hidden>返回词表</button><button data-close>关闭</button></div></dialog>
 <dialog id="importDialog"><h2>导入词表</h2><p class="muted">每行一词，各列用 Tab 或竖线 | 隔开。提示可留空，权重可作为第四列填写（1–10）。同名词会更新。</p><form id="importForm"><label for="paste">英文 | 中文 | 提示 | 权重</label><textarea id="paste" required placeholder="cruel | 残忍的 | a cruel joke | 3"></textarea><p id="importError" role="status"></p><div class="row"><button class="primary">导入并选择练习</button><button type="button" data-close>关闭</button></div></form></dialog>
 <dialog id="bookDialog"><h2>错词本</h2><p id="bookCount"></p><div class="row"><button class="primary" id="review">选择错词练习</button><button data-close>关闭</button></div><ul id="book"></ul></dialog>
 <dialog id="practiceDialog"><h2 id="practiceTitle">背诵设置</h2><form id="practiceForm">
@@ -71,6 +73,8 @@ body{overflow-x:clip}
 'use strict';
 const el = id => document.getElementById(id);
 const stateKey = 'vocabulary-studio.state.v1';
+const catalogGroupSize = 50;
+let catalogRequest;
 const keyName = 'vocabulary-studio.collegiate.v1';
 const appearanceDefaults = {englishFont:'Times New Roman',chineseFont:'PingFang SC',englishSize:76,chineseSize:64,background:'#252525',foreground:'#f2f0eb'};
 const stageNames = ['','新词','第二轮','第三轮','第四轮'];
@@ -163,7 +167,7 @@ function render() {
   const unmastered = words.filter(id => own(state.mastery,id) && state.mastery[id] === 'miss').length;
   el('masterySummary').textContent = '已掌握 ' + totalMastered + ' / ' + words.length + ' · 未掌握 ' + unmastered + ' · 未测试 ' + (words.length-totalMastered-unmastered);
   const entry = current();
-  const term = entry && state.words[entry.id];
+  const term = entry && (entry.term ?? state.words[entry.id]);
   const total = state.queue.length;
   const testing = state.mode === 'test';
   const reviewing = state.mode === 'review' || state.mode === 'testReview';
@@ -171,7 +175,7 @@ function render() {
   const testGrades = Object.values(state.testResults);
   const missed = testGrades.filter(grade => grade === 'miss').length;
   const mastered = testGrades.filter(grade => grade === 'known').length;
-  const label = testing ? '首轮测试（新词）' : reviewing ? '错词学习' : stageNames[state.stage] + '背诵';
+  const label = testing ? '首轮测试（新词）' : reviewing ? '错词学习' : state.mode === 'catalog' ? state.catalogGroup : stageNames[state.stage] + '背诵';
   const passes = state.queue.at(-1)?.round || 1;
   el('mode').textContent = label + (!testing && entry && passes > 1 ? ' · 第 ' + (entry.round || 1) + ' / ' + passes + ' 遍' : '');
   el('grade').hidden = !testing || !entry;
@@ -182,7 +186,7 @@ function render() {
   el('progress').value = state.index;
   el('word').textContent = term?.word || '';
   el('meaning').textContent = flipped ? term?.meaning || '' : '';
-  const showHint = term && !flipped && state.mode === 'new' && state.stage === 1 && entry.round <= 1 && !own(state.seen,entry.id);
+  const showHint = term && !flipped && (state.mode === 'catalog' || (state.mode === 'new' && state.stage === 1)) && entry.round <= 1 && !own(state.seen,entry.id);
   el('hint').textContent = testDone ? '已掌握 ' + mastered + ' · 未掌握 ' + missed + ' · 跳过 ' + (total-mastered-missed)
     : term ? (showHint && term.hint ? '提示 · ' + term.hint : flipped ? '' : '点击翻面')
     : total ? '本组练习完成' : '导入词表后开始练习';
@@ -210,7 +214,7 @@ function move(offset, wrong=false) {
       state.mistakes = {...state.mistakes,[entry.id]:(own(state.mistakes,entry.id) ? state.mistakes[entry.id] : 0)+1};
       state.mastery = {...state.mastery,[entry.id]:'miss'};
     }
-    if (state.mode === 'new' && state.stage === 1) state.seen = {...state.seen,[entry.id]:true};
+    if (state.mode === 'catalog' || (state.mode === 'new' && state.stage === 1)) state.seen = {...state.seen,[entry.id]:true};
   }
   state.index += offset;
   flipped = false;
@@ -290,6 +294,72 @@ el('backupExport').onclick = () => {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url),30000);
 };
+function catalogButton(title, detail, action) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  const name = document.createElement('span');
+  const count = document.createElement('small');
+  name.textContent = title;
+  count.textContent = detail;
+  button.append(name,count);
+  button.onclick = action;
+  item.append(button);
+  return item;
+}
+function loadCatalog() {
+  catalogRequest ??= fetch('./wordlists.json').then(response => {
+    if (!response.ok) throw new Error('Wordlists unavailable');
+    return response.json();
+  }).catch(error => {
+    catalogRequest = undefined;
+    throw error;
+  });
+  return catalogRequest;
+}
+async function showCatalog() {
+  el('catalogTitle').textContent = '选择词表';
+  el('catalogBack').hidden = true;
+  el('catalogList').replaceChildren();
+  el('catalogStatus').textContent = '正在读取词表…';
+  try {
+    const lists = await loadCatalog();
+    el('catalogStatus').textContent = '每组 50 个词，末组保留剩余的词。';
+    el('catalogList').replaceChildren(...lists.map(list => catalogButton(list.title,
+      list.words.length.toLocaleString('zh-CN') + ' 个词', () => showCatalogGroups(list))));
+  } catch {
+    el('catalogStatus').textContent = '词表暂时无法加载。关闭后重新打开可再试一次。';
+  }
+}
+function showCatalogGroups(list) {
+  el('catalogTitle').textContent = list.title;
+  el('catalogBack').hidden = false;
+  el('catalogStatus').textContent = '选择一组即可开始背诵。';
+  const groups = Array.from({length: Math.ceil(list.words.length/catalogGroupSize)}, (_,index) => {
+    const words = list.words.slice(index*catalogGroupSize,(index+1)*catalogGroupSize);
+    const known = words.filter(term => {
+      const id = normalize(term.word);
+      return own(state.mastery,id) && state.mastery[id] === 'known';
+    }).length;
+    const name = '第 ' + (index+1) + ' 组';
+    return catalogButton(name,'已掌握 ' + known + ' / ' + words.length,
+      () => startCatalogGroup(list.title + ' · ' + name,words));
+  });
+  el('catalogList').replaceChildren(...groups);
+  el('catalogList').firstElementChild?.firstElementChild?.focus();
+}
+function startCatalogGroup(title, words) {
+  const entries = words.map(term => [normalize(term.word),term]);
+  const newWords = entries.filter(([id]) => !own(state.words,id));
+  // Finish any pending swipe under the old session before replacing the queue.
+  finishSwipe();
+  state.words = {...state.words,...Object.fromEntries(newWords)};
+  state.wordOrder = [...state.wordOrder,...newWords.map(([id]) => id)];
+  state.catalogGroup = title;
+  el('catalogDialog').close();
+  start(entries.map(([id,term]) => ({id,round:1,term})),'catalog');
+}
+el('catalogOpen').onclick = () => { el('catalogDialog').showModal(); void showCatalog(); };
+el('catalogBack').onclick = showCatalog;
 el('importOpen').onclick = () => el('importDialog').showModal();
 el('newDeck').onclick = () => openPractice('new');
 el('testOpen').onclick = () => openPractice('test');
