@@ -73,7 +73,7 @@ body{overflow-x:clip}
 @media(max-width:520px){#homeView{padding-top:18px}.home-hero{grid-template-columns:1fr}.home-hero>.mountain{min-height:150px;order:-1}.mountain .sun{width:15%}.home-copy{padding:20px 22px 25px}}
 </style>
 <main>
-<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="homeOpen" aria-current="page">首页</button><button id="catalogOpen">选择词表</button><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
+<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="homeOpen" aria-current="page">首页</button><button id="catalogOpen">词书学习</button><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
 <section id="homeView" aria-label="学习首页">
 <div class="home-hero">
   <div class="home-copy">
@@ -86,7 +86,7 @@ body{overflow-x:clip}
   </div>
   <div class="mountain" id="homeMountain" aria-hidden="true"><span class="sun"></span><span class="ridge distant"></span><span class="ridge peak"></span><span class="ridge face"></span><span class="ridge foreground"></span></div>
 </div>
-<div class="row home-actions"><button id="homeCatalog" class="primary">选择词表</button><button id="resumeStudy" hidden>继续背诵</button></div>
+<div class="row home-actions"><button id="homeCatalog" class="primary">词书学习</button><button id="resumeStudy" hidden>继续背诵</button></div>
 <h2 class="home-section-title">山峰等级</h2>
 <ol class="level-grid" id="levelGrid"></ol>
 </section>
@@ -106,7 +106,7 @@ body{overflow-x:clip}
 <footer><span id="keyLegend" hidden>Space 翻面并朗读 · Enter 下一张 · ← 上一张 · R 重播 · F 全屏 · Esc 退出</span><a class="credit" id="dictionary" href="https://www.merriam-webster.com/" target="_blank" rel="noopener noreferrer"><img src="https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png" width="50" height="50" alt="Merriam-Webster"><span>Merriam-Webster's Collegiate<sup>®</sup> Dictionary</span></a></footer>
 </main>
 <dialog id="catalogDialog" aria-labelledby="catalogTitle"><h2 id="catalogTitle">选择词表</h2><p class="muted" id="catalogStatus" role="status"></p><ul class="catalog-list" id="catalogList"></ul><div class="row"><button id="catalogBack" hidden>返回词表</button><button data-close>关闭</button></div></dialog>
-<dialog id="importDialog"><h2>导入词表</h2><p class="muted">每行一词，各列用 Tab 或竖线 | 隔开。提示可留空，权重可作为第四列填写（1–10）。同名词会更新。</p><form id="importForm"><label for="paste">英文 | 中文 | 提示 | 权重</label><textarea id="paste" required placeholder="cruel | 残忍的 | a cruel joke | 3"></textarea><p id="importError" role="status"></p><div class="row"><button class="primary">导入并选择练习</button><button type="button" data-close>关闭</button></div></form></dialog>
+<dialog id="importDialog"><h2>导入词表</h2><p class="muted">每行一词，各列用 Tab 或竖线 | 隔开。提示可留空，权重可作为第四列填写（1–10）。每次导入会替换本通道的待背词表，不与历史词汇或词书合并。历史掌握记录保留。</p><p id="importSummary" class="muted"></p><div class="row"><button id="resumeImport">继续本次导入</button><button id="clearImport">清空本次待背词表</button><button id="undoClearImport" hidden>撤销清空</button></div><form id="importForm"><label for="paste">英文 | 中文 | 提示 | 权重</label><textarea id="paste" required placeholder="cruel | 残忍的 | a cruel joke | 3"></textarea><p id="importError" role="status"></p><div class="row"><button class="primary">导入并选择练习</button><button type="button" data-close>关闭</button></div></form></dialog>
 <dialog id="bookDialog"><h2>错词本</h2><p id="bookCount"></p><div class="row"><button class="primary" id="review">选择错词练习</button><button data-close>关闭</button></div><ul id="book"></ul></dialog>
 <dialog id="practiceDialog"><h2 id="practiceTitle">背诵设置</h2><form id="practiceForm">
 <div class="fields">
@@ -134,13 +134,23 @@ let catalogRequest;
 const keyName = 'vocabulary-studio.collegiate.v1';
 const appearanceDefaults = {englishFont:'Times New Roman',chineseFont:'PingFang SC',englishSize:76,chineseSize:64,background:'#252525',foreground:'#f2f0eb'};
 const stageNames = ['','新词','第二轮','第三轮','第四轮'];
-const empty = {words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},mastery:null,ranking:null,appearance:appearanceDefaults};
+const empty = {channelsVersion:1,activeSource:null,importIds:[],sessions:{},clearedImport:null,words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},mastery:null,ranking:null,appearance:appearanceDefaults};
 let practiceMode = 'new';
 let state = {...empty};
 let apiKey = '';
 let storageAvailable = true;
 try {
-  state = {...empty, ...JSON.parse(localStorage.getItem(stateKey) || '{}')};
+  const stored = JSON.parse(localStorage.getItem(stateKey) || '{}');
+  state = {...empty, ...stored};
+  if (!stored.channelsVersion) {
+    if (stored.mode === 'catalog' && stored.catalogGroup) {
+      const key = 'book:' + stored.catalogGroup;
+      state.activeSource = key;
+      state.sessions = {[key]:{ids:stored.queue.map(card => card.id),title:stored.catalogGroup,queue:stored.queue,index:stored.index,mode:'catalog',testResults:{},completed:Object.fromEntries(stored.queue.slice(0,stored.index).map(card => [card.id,true]))}};
+    } else {
+      state.queue = []; state.index = 0; state.activeSource = null;
+    }
+  }
   apiKey = localStorage.getItem(keyName) || '';
   state.wordOrder = [...new Set([...state.wordOrder,...Object.keys(state.words)])];
 } catch { storageAvailable = false; }
@@ -154,7 +164,26 @@ const recordings = new Map();
 const own = (object, key) => Object.hasOwn(object, key);
 const normalize = word => word.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 const message = text => el('status').textContent = text;
+function checkpoint() {
+  const session = state.sessions[state.activeSource];
+  if (session) Object.assign(session,{queue:state.queue,index:state.index,mode:state.mode,testResults:state.testResults});
+}
+function activateSource(key) {
+  finishSwipe();
+  checkpoint();
+  stopAudio();
+  state.activeSource = key;
+  const session = state.sessions[key];
+  state.queue = session?.queue ?? [];
+  state.index = session?.index ?? 0;
+  state.mode = session?.mode ?? 'new';
+  state.testResults = session?.testResults ?? {};
+  state.catalogGroup = session?.title ?? '';
+  flipped = false;
+}
+function sourceIds() { return state.sessions[state.activeSource]?.ids ?? []; }
 function save() {
+  checkpoint();
   try { localStorage.setItem(stateKey, JSON.stringify(state)); }
   catch { storageAvailable = false; message('此浏览器无法保存进度。'); }
 }
@@ -175,9 +204,10 @@ function weighted(ids, weight) {
     .sort((a,b) => a[1]-b[1]).map(item => item[0]);
 }
 function practiceWords(mode) {
-  if (mode === 'review') return state.wordOrder.filter(id => own(state.mistakes,id));
-  if (mode === 'testReview') return state.wordOrder.filter(id => own(state.testResults,id) && state.testResults[id] === 'miss');
-  return state.wordOrder;
+  const ids = sourceIds();
+  if (mode === 'review') return ids.filter(id => own(state.mistakes,id));
+  if (mode === 'testReview') return ids.filter(id => own(state.testResults,id) && state.testResults[id] === 'miss');
+  return ids;
 }
 function openPractice(mode) {
   practiceMode = mode;
@@ -193,7 +223,7 @@ function openPractice(mode) {
 function updatePracticeInfo() {
   const count = practiceWords(practiceMode).length;
   const passes = practiceMode === 'test' ? 1 : Number(el('passes').value);
-  el('practiceInfo').textContent = count + ' 个词，共 ' + count * passes + ' 张。' +
+  el('practiceInfo').textContent = (state.sessions[state.activeSource]?.title ?? '请先导入或选择词书') + ' · ' + count + ' 个词，共 ' + count * passes + ' 张。' +
     (practiceMode === 'test' ? ' 左拖未掌握，右拖已掌握。回车跳过这张。' : '');
 }
 function practiceQueue(mode,passes,order) {
@@ -202,7 +232,7 @@ function practiceQueue(mode,passes,order) {
   return Array.from({length:passes},(_,i) => {
     const terms = order === 'random' ? weighted(ids,weight) : ids;
     return terms.map(id => ({id,round:i+1}));
-  }).flat();
+  }).flat().map(card => ({...card,term:state.sessions[state.activeSource]?.terms?.[card.id] ?? state.words[card.id]}));
 }
 const levels = [
   {name:'山麓', required:0, altitude:'0 米'},
@@ -302,9 +332,9 @@ function start(queue,mode) {
 function current() { return state.queue[state.index]; }
 function render() {
   if (updateRanking()) save();
-  const words = state.wordOrder;
+  const words = sourceIds();
   const totalMastered = words.filter(id => own(state.mastery,id) && state.mastery[id] === 'known').length;
-  renderHome(totalMastered);
+  renderHome(state.wordOrder.filter(id => state.mastery[id] === 'known').length);
   const unmastered = words.filter(id => own(state.mastery,id) && state.mastery[id] === 'miss').length;
   el('masterySummary').textContent = '已掌握 ' + totalMastered + ' / ' + words.length + ' · 未掌握 ' + unmastered + ' · 未测试 ' + (words.length-totalMastered-unmastered);
   const entry = current();
@@ -318,7 +348,7 @@ function render() {
   const mastered = testGrades.filter(grade => grade === 'known').length;
   const label = testing ? '首轮测试（新词）' : reviewing ? '错词学习' : state.mode === 'catalog' ? state.catalogGroup : stageNames[state.stage] + '背诵';
   const passes = state.queue.at(-1)?.round || 1;
-  el('mode').textContent = label + (!testing && entry && passes > 1 ? ' · 第 ' + (entry.round || 1) + ' / ' + passes + ' 遍' : '');
+  el('mode').textContent = (state.mode === 'catalog' ? '' : (state.sessions[state.activeSource]?.title ?? '') + ' · ') + label + (!testing && entry && passes > 1 ? ' · 第 ' + (entry.round || 1) + ' / ' + passes + ' 遍' : '');
   el('grade').hidden = !testing || !entry;
   el('testReview').hidden = !testDone || !missed;
   el('card').classList.toggle('testing',testing && Boolean(entry));
@@ -338,10 +368,10 @@ function render() {
   el('markKnown').hidden = testing;
   el('next').textContent = testing ? '跳过' : '下一张';
   el('back').disabled = testing || state.index === 0;
-  el('newDeck').disabled = Object.keys(state.words).length === 0;
+  el('newDeck').disabled = sourceIds().length === 0;
   el('testOpen').disabled = el('newDeck').disabled;
-  el('backupExport').disabled = el('newDeck').disabled;
-  el('bookOpen').textContent = '错词本 · ' + Object.keys(state.mistakes).length;
+  el('backupExport').disabled = state.wordOrder.length === 0;
+  el('bookOpen').textContent = '错词本 · ' + practiceWords('review').length;
   el('dictionary').href = 'https://www.merriam-webster.com/' + (term ? 'dictionary/' + encodeURIComponent(term.word) : '');
 }
 function move(offset, wrong=false, known=false) {
@@ -353,6 +383,8 @@ function move(offset, wrong=false, known=false) {
   stopAudio();
   message('');
   if (offset > 0) {
+    const session = state.sessions[state.activeSource];
+    if (session) session.completed = {...session.completed,[entry.id]:true};
     if (wrong) {
       state.mistakes = {...state.mistakes,[entry.id]:(own(state.mistakes,entry.id) ? state.mistakes[entry.id] : 0)+1};
       state.mastery = {...state.mastery,[entry.id]:'miss'};
@@ -420,6 +452,7 @@ document.addEventListener('fullscreenchange',()=>el('fullscreen').textContent = 
 function makeBackup() {
   return {
     version: 1,
+    learningChannels: {activeSource:state.activeSource,importIds:state.importIds,sessions:state.sessions},
     ranking: state.ranking,
     words: state.wordOrder.map(id => ({
       ...state.words[id],
@@ -479,7 +512,7 @@ async function showCatalog() {
 function showCatalogGroups(list) {
   el('catalogTitle').textContent = list.title;
   el('catalogBack').hidden = false;
-  el('catalogStatus').textContent = '选择一组即可开始背诵。';
+  el('catalogStatus').textContent = '每个 List 独立保存学习进度；点击可接着上次的位置背诵。';
   const groups = Array.from({length: Math.ceil(list.words.length/catalogGroupSize)}, (_,index) => {
     const words = list.words.slice(index*catalogGroupSize,(index+1)*catalogGroupSize);
     const known = words.filter(term => {
@@ -487,29 +520,71 @@ function showCatalogGroups(list) {
       return own(state.mastery,id) && state.mastery[id] === 'known';
     }).length;
     const name = '第 ' + (index+1) + ' 组';
-    return catalogButton(name,'已掌握 ' + known + ' / ' + words.length,
-      () => startCatalogGroup(list.title + ' · ' + name,words));
+    const title = list.title + ' · ' + name;
+    const session = state.sessions['book:' + title];
+    const done = words.filter(term => session?.completed?.[normalize(term.word)]).length;
+    const item = catalogButton('List ' + (index+1),'进度 ' + done + '/' + words.length + ' · 已掌握 ' + known,
+      () => startCatalogGroup(title,words));
+    if (done) {
+      const restart = document.createElement('button');
+      restart.textContent = '重新背诵 List ' + (index+1);
+      restart.onclick = () => startCatalogGroup(title,words,true);
+      item.append(restart);
+    }
+    return item;
   });
   el('catalogList').replaceChildren(...groups);
   el('catalogList').firstElementChild?.firstElementChild?.focus();
 }
-function startCatalogGroup(title, words) {
+function startCatalogGroup(title, words, restart=false) {
   const entries = words.map(term => [normalize(term.word),term]);
   const newWords = entries.filter(([id]) => !own(state.words,id));
   // Finish any pending swipe under the old session before replacing the queue.
   finishSwipe();
   state.words = {...state.words,...Object.fromEntries(newWords)};
   state.wordOrder = [...state.wordOrder,...newWords.map(([id]) => id)];
-  state.catalogGroup = title;
+  checkpoint();
+  const key = 'book:' + title;
+  if (restart || !state.sessions[key]) {
+    state.sessions[key] = {title,ids:entries.map(([id])=>id),terms:Object.fromEntries(entries),queue:entries.map(([id,term])=>({id,round:1,term})),index:0,mode:'catalog',testResults:{},completed:{}};
+    if (state.activeSource === key) state.activeSource = null;
+  }
+  activateSource(key);
   el('catalogDialog').close();
-  start(entries.map(([id,term]) => ({id,round:1,term})),'catalog');
+  save(); render(); showHome(false,true);
 }
 el('homeOpen').onclick = () => showHome(true,true);
 el('resumeStudy').onclick = () => showHome(false,true);
 el('homeCatalog').onclick = () => el('catalogOpen').click();
 el('catalogOpen').onclick = () => { el('catalogDialog').showModal(); void showCatalog(); };
 el('catalogBack').onclick = showCatalog;
-el('importOpen').onclick = () => el('importDialog').showModal();
+function renderImport() {
+  const session = state.sessions.import;
+  el('importSummary').textContent = session ? '本次导入 ' + session.ids.length + ' 个词 · 进度 ' + Object.keys(session.completed ?? {}).length + '/' + session.ids.length : '当前没有待背的导入词表。';
+  el('resumeImport').disabled = !session;
+  el('clearImport').disabled = !session;
+  el('undoClearImport').hidden = !state.clearedImport;
+}
+el('importOpen').onclick = () => { renderImport(); el('importDialog').showModal(); };
+el('resumeImport').onclick = () => {
+  activateSource('import'); save(); render(); el('importDialog').close();
+  if (state.queue.length) showHome(false,true); else openPractice('new');
+};
+el('clearImport').onclick = () => {
+  finishSwipe(); checkpoint();
+  state.clearedImport = state.sessions.import;
+  delete state.sessions.import;
+  state.importIds = [];
+  if (state.activeSource === 'import') activateSource(null);
+  save(); render(); renderImport();
+};
+el('undoClearImport').onclick = () => {
+  if (!state.clearedImport) return;
+  state.sessions.import = state.clearedImport;
+  state.importIds = [...state.clearedImport.ids];
+  state.clearedImport = null;
+  save(); render(); renderImport();
+};
 el('newDeck').onclick = () => openPractice('new');
 el('testOpen').onclick = () => openPractice('test');
 el('testReview').onclick = () => openPractice('testReview');
@@ -530,8 +605,14 @@ el('importForm').onsubmit = event => {
     el('importError').textContent = bad.length ? '请检查第 ' + bad.join('、') + ' 行的格式。' : '请输入至少一行词表。';
     return;
   }
+  finishSwipe(); checkpoint();
   state.wordOrder = [...new Set([...state.wordOrder,...words.keys()])];
   state.words = {...state.words,...Object.fromEntries(words)};
+  state.importIds = [...words.keys()];
+  state.sessions.import = {title:'本次导入',ids:state.importIds,terms:Object.fromEntries(words),queue:[],index:0,mode:'new',testResults:{},completed:{}};
+  state.clearedImport = null;
+  if (state.activeSource === 'import') state.activeSource = null;
+  activateSource('import');
   el('paste').value = '';
   el('importError').textContent = '';
   el('importDialog').close();
@@ -541,8 +622,8 @@ el('importForm').onsubmit = event => {
   if (storageAvailable) message('已导入 ' + words.size + ' 个词。');
 };
 function renderBook() {
-  const ids = Object.keys(state.mistakes);
-  el('bookCount').textContent = ids.length ? ids.length + ' 个错词' : '错词本还是空的。';
+  const ids = practiceWords('review');
+  el('bookCount').textContent = ids.length ? '当前词表 · ' + ids.length + ' 个错词' : '当前词表没有错词。';
   el('review').disabled = !ids.length;
   el('book').replaceChildren(...ids.map(id => {
     const item = document.createElement('li');
