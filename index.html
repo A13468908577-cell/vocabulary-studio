@@ -7,33 +7,67 @@
 <style>
 :root{color-scheme:dark;background:#252525;color:#F2F0EB;font:16px/1.5 "PingFang SC",system-ui,sans-serif;--muted:#c0bab0;--line:#58544d;--accent:#e8c48c}
 *{box-sizing:border-box}body{margin:0}main{width:min(1060px,100% - 36px);margin:auto}header,nav,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line)}h1{font:400 clamp(26px,4vw,38px)/1 "Times New Roman",serif;margin:0}h2{margin:0 0 14px}button,input,textarea{font:inherit;color:inherit}button{background:transparent;border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer}button:hover:not(:disabled),button:focus-visible{border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}.primary{background:var(--accent);color:#252525;border-color:var(--accent)}.meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);margin-top:24px}progress{width:100%;height:8px;accent-color:var(--accent);display:block;margin:12px 0 20px}.card{display:grid;justify-items:center;align-content:center;gap:14px;width:100%;min-height:clamp(240px,47vh,540px);padding:28px 18px;background:#2d2c2a;border-radius:16px}.word,.meaning{font-weight:400;letter-spacing:1px;line-height:1.14;overflow-wrap:anywhere;max-width:100%;white-space:pre-wrap}.word{font-family:"Times New Roman",serif;font-size:clamp(40px,11vw,76px)}.meaning{font-family:"PingFang SC","Noto Sans CJK SC",sans-serif;font-size:clamp(28px,8vw,64px)}.hint,.muted,small{color:var(--muted)}.controls{justify-content:center;margin-top:16px}.center{text-align:center}.status{min-height:1.5em;color:var(--accent)}footer{justify-content:space-between;border-top:1px solid var(--line);padding:18px 0 24px;color:var(--muted);font-size:14px}a{color:inherit}.credit{display:flex;align-items:center;gap:10px}dialog{width:min(650px,100% - 28px);max-height:88vh;overflow:auto;background:#252525;color:inherit;border:1px solid var(--line);border-radius:16px;padding:22px}dialog::backdrop{background:#0009}textarea,input{width:100%;padding:10px;background:#303030;border:1px solid var(--line);border-radius:6px}textarea{min-height:170px}label{display:block;margin:10px 0 5px}li{margin:12px 0}li button{margin-left:10px}[hidden]{display:none!important}
+
+:root{--page:#252525;--ink:#F2F0EB;--en-size:76px;--zh-size:64px;--en-font:"Times New Roman",serif;--zh-font:"PingFang SC","Noto Sans CJK SC",sans-serif}
+:root{background:var(--page);color:var(--ink);--muted:color-mix(in srgb,var(--ink) 77%,var(--page));--line:color-mix(in srgb,var(--ink) 27%,var(--page))}
+.card,dialog,textarea,input:not([type="color"]),select{background:var(--page);color:var(--ink)}
+.word{font-family:var(--en-font);font-size:min(var(--en-size),12vw)}.meaning{font-family:var(--zh-font);font-size:min(var(--zh-size),10vw)}
+select{width:100%;font:inherit;border:1px solid var(--line);border-radius:6px;padding:8px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0 14px;margin-bottom:18px}
+input[type=color]{min-height:42px;padding:4px}
+.card.testing{touch-action:pan-y;user-select:none;cursor:grab}
+.card.dragging{cursor:grabbing}.card.drag-left{background:#813633;color:#fff}.card.drag-right{background:#265f43;color:#fff}
+.card.drag-left .hint,.card.drag-right .hint{color:inherit}
+#grade{justify-content:center;margin-top:12px}.miss{background:#813633;color:#fff}.known{background:#265f43;color:#fff}
 </style>
 <main>
-<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="importOpen">导入词表</button><button id="newDeck">练新词</button><button id="bookOpen">错词本</button><button id="settingsOpen">发音设置</button></nav></header>
+<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
 <div class="meta"><span id="mode"></span><span id="count"></span></div>
 <progress id="progress" aria-label="本组学习进度" value="0" max="1"></progress>
 <button class="card" id="card" aria-label="翻面">
 <span class="word" id="word" lang="en"></span><span class="meaning" id="meaning"></span><span class="hint" id="hint"></span>
 </button>
 <div class="row controls"><button id="back">上一张</button><button id="flip">翻面</button><button id="audio">真人发音</button><button id="wrong">标为错词</button><button class="primary" id="next">下一张</button><button id="fullscreen">全屏</button></div>
+<div class="row" id="grade" hidden><button class="miss" id="miss">未掌握（左拖）</button><button class="known" id="known">已掌握（右拖）</button></div>
+<div class="center"><button class="primary" id="testReview" hidden>学习本次错词</button></div>
 <p class="status center" id="status" role="status"></p>
 <footer><span>Space 翻面并朗读 · Enter 下一张 · ← 上一张 · R 重播 · F 全屏 · Esc 退出</span><a class="credit" id="dictionary" href="https://www.merriam-webster.com/" target="_blank" rel="noopener noreferrer"><img src="https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png" width="50" height="50" alt="Merriam-Webster"><span>Merriam-Webster's Collegiate<sup>®</sup> Dictionary</span></a></footer>
 </main>
-<dialog id="importDialog"><h2>导入词表</h2><p class="muted">每行一词，三列用 Tab 或竖线 | 隔开。提示可留空，权重可作为第四列填写（1–10）。同名词会更新。</p><form id="importForm"><label for="paste">英文 | 中文 | 提示 | 权重</label><textarea id="paste" required placeholder="cruel | 残忍的 | a cruel joke | 3"></textarea><p id="importError" role="status"></p><div class="row"><button class="primary">导入并练习</button><button type="button" data-close>关闭</button></div></form></dialog>
-<dialog id="bookDialog"><h2>错词本</h2><p id="bookCount"></p><div class="row"><button class="primary" id="review">开始四轮复习</button><button data-close>关闭</button></div><ul id="book"></ul></dialog>
+<dialog id="importDialog"><h2>导入词表</h2><p class="muted">每行一词，各列用 Tab 或竖线 | 隔开。提示可留空，权重可作为第四列填写（1–10）。同名词会更新。</p><form id="importForm"><label for="paste">英文 | 中文 | 提示 | 权重</label><textarea id="paste" required placeholder="cruel | 残忍的 | a cruel joke | 3"></textarea><p id="importError" role="status"></p><div class="row"><button class="primary">导入并选择练习</button><button type="button" data-close>关闭</button></div></form></dialog>
+<dialog id="bookDialog"><h2>错词本</h2><p id="bookCount"></p><div class="row"><button class="primary" id="review">选择错词练习</button><button data-close>关闭</button></div><ul id="book"></ul></dialog>
+<dialog id="practiceDialog"><h2 id="practiceTitle">背诵设置</h2><form id="practiceForm">
+<div class="fields">
+<div id="stageField"><label for="stage">背诵轮次</label><select id="stage"><option value="1">新词</option><option value="2">第二轮</option><option value="3">第三轮</option><option value="4">第四轮</option></select></div>
+<div id="passesField"><label for="passes">背诵遍数</label><select id="passes"><option value="1">一遍</option><option value="2">两遍</option><option value="3">三遍</option><option value="4">四遍</option></select></div>
+<div><label for="order">卡片顺序</label><select id="order"><option value="random">乱序</option><option value="import">顺序</option></select></div>
+</div><p class="muted" id="practiceInfo"></p>
+<div class="row"><button class="primary">开始</button><button type="button" data-close>关闭</button></div></form></dialog>
+<dialog id="appearanceDialog"><h2>外观设置</h2><form id="appearanceForm">
+<div class="fields">
+<div><label for="englishFont">英文字体</label><select id="englishFont"><option>Times New Roman</option><option>Georgia</option><option>Arial</option><option>Verdana</option></select></div>
+<div><label for="chineseFont">中文字体</label><select id="chineseFont"><option>PingFang SC</option><option>Songti SC</option><option>Heiti SC</option><option>Microsoft YaHei</option></select></div>
+<div><label for="englishSize">英文大小（px）</label><input id="englishSize" type="number" min="20" max="128" required></div>
+<div><label for="chineseSize">中文大小（px）</label><input id="chineseSize" type="number" min="20" max="128" required></div>
+<div><label for="background">页面和卡片背景色</label><input id="background" type="color"></div>
+<div><label for="foreground">文字颜色</label><input id="foreground" type="color"></div>
+</div><div class="row"><button class="primary">保存外观</button><button type="button" id="appearanceReset">恢复默认</button><button type="button" data-close>关闭</button></div></form></dialog>
 <dialog id="settingsDialog"><h2>真人美音</h2><p class="muted">密钥保存在这个浏览器。播放时，查词请求会将密钥直接发送给 Merriam-Webster。</p><form id="keyForm"><label for="apiKey">Collegiate Dictionary API Key</label><input id="apiKey" type="password" autocomplete="off" spellcheck="false"><p><a href="https://www.dictionaryapi.com/register/index" target="_blank" rel="noopener noreferrer">注册 Merriam-Webster API</a></p><div class="row"><button class="primary">保存设置</button><button type="button" id="clearKey">清除密钥</button><button type="button" data-close>关闭</button></div></form></dialog>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
 const stateKey = 'vocabulary-studio.state.v1';
 const keyName = 'vocabulary-studio.collegiate.v1';
-const empty = {words:{},mistakes:{},queue:[],index:0,mode:'new',seen:{}};
+const appearanceDefaults = {englishFont:'Times New Roman',chineseFont:'PingFang SC',englishSize:76,chineseSize:64,background:'#252525',foreground:'#f2f0eb'};
+const stageNames = ['','新词','第二轮','第三轮','第四轮'];
+const empty = {words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},appearance:appearanceDefaults};
+let practiceMode = 'new';
 let state = {...empty};
 let apiKey = '';
 let storageAvailable = true;
 try {
   state = {...empty, ...JSON.parse(localStorage.getItem(stateKey) || '{}')};
   apiKey = localStorage.getItem(keyName) || '';
+  state.wordOrder = [...new Set([...state.wordOrder,...Object.keys(state.words)])];
 } catch { storageAvailable = false; }
 let flipped = false;
 let audioGeneration = 0;
@@ -62,60 +96,92 @@ function weighted(ids, weight) {
   return ids.map(id => [id, -Math.log(1 - Math.random()) / weight(id)])
     .sort((a,b) => a[1]-b[1]).map(item => item[0]);
 }
-function newQueue() {
-  const ids = Object.keys(state.words);
-  const weight = id => state.words[id].weight;
-  const unseen = ids.filter(id => !own(state.seen,id));
-  const seen = ids.filter(id => own(state.seen,id));
-  const queue = [...weighted(unseen,weight), ...weighted(seen,weight)].slice(0,150);
-  while (queue.length && queue.length < 150) {
-    const order = weighted(ids,weight);
-    if (order.length > 1 && order[0] === queue.at(-1)) order.push(order.shift());
-    queue.push(...order.slice(0,150-queue.length));
-  }
-  return queue.map(id => ({id,round:0}));
+function practiceWords(mode) {
+  if (mode === 'review') return state.wordOrder.filter(id => own(state.mistakes,id));
+  if (mode === 'testReview') return state.wordOrder.filter(id => own(state.testResults,id) && state.testResults[id] === 'miss');
+  return state.wordOrder;
 }
-function reviewQueue() {
-  const ids = Object.keys(state.mistakes).filter(id => own(state.words,id));
-  return [1,2,3,4].flatMap(round => weighted(ids,()=>1).map(id => ({id,round})));
+function openPractice(mode) {
+  practiceMode = mode;
+  el('practiceTitle').textContent = {new:'背诵设置',test:'首轮测试（新词）',review:'错词学习',testReview:'本次错词学习'}[mode];
+  el('stageField').hidden = mode !== 'new';
+  el('passesField').hidden = mode === 'test';
+  el('stage').value = state.stage;
+  el('passes').value = state.passes;
+  el('order').value = state.order;
+  updatePracticeInfo();
+  el('practiceDialog').showModal();
+}
+function updatePracticeInfo() {
+  const count = practiceWords(practiceMode).length;
+  const passes = practiceMode === 'test' ? 1 : Number(el('passes').value);
+  el('practiceInfo').textContent = count + ' 个词，共 ' + count * passes + ' 张。' +
+    (practiceMode === 'test' ? ' 左拖未掌握，右拖已掌握。回车跳过这张。' : '');
+}
+function practiceQueue(mode,passes,order) {
+  const ids = practiceWords(mode);
+  const weight = id => mode === 'new' ? state.words[id].weight || 1 : 1;
+  return Array.from({length:passes},(_,i) => {
+    const terms = order === 'random' ? weighted(ids,weight) : ids;
+    return terms.map(id => ({id,round:i+1}));
+  }).flat();
 }
 function stopAudio() { audioGeneration++; player.pause(); }
 function start(queue,mode) {
   stopAudio();
   state = {...state,queue,index:0,mode};
+  if (mode === 'test') state.testResults = {};
   flipped = false;
   message('');
   save();
   render();
+  if (queue.length) el('card').focus();
 }
 function current() { return state.queue[state.index]; }
 function render() {
   const entry = current();
   const term = entry && state.words[entry.id];
   const total = state.queue.length;
-  el('mode').textContent = state.mode === 'new' ? '新词练习' : (entry ? '错词复习 · 第 ' + entry.round + ' / 4 轮' : '错词复习');
+  const testing = state.mode === 'test';
+  const reviewing = state.mode === 'review' || state.mode === 'testReview';
+  const testDone = testing && total > 0 && !entry;
+  const testGrades = Object.values(state.testResults);
+  const missed = testGrades.filter(grade => grade === 'miss').length;
+  const mastered = testGrades.filter(grade => grade === 'known').length;
+  const label = testing ? '首轮测试（新词）' : reviewing ? '错词学习' : stageNames[state.stage] + '背诵';
+  const passes = state.queue.at(-1)?.round || 1;
+  el('mode').textContent = label + (!testing && entry && passes > 1 ? ' · 第 ' + (entry.round || 1) + ' / ' + passes + ' 遍' : '');
+  el('grade').hidden = !testing || !entry;
+  el('testReview').hidden = !testDone || !missed;
+  el('card').classList.toggle('testing',testing && Boolean(entry));
   el('count').textContent = '已完成 ' + state.index + ' / ' + total;
   el('progress').max = total || 1;
   el('progress').value = state.index;
   el('word').textContent = term?.word || '';
   el('meaning').textContent = flipped ? term?.meaning || '' : '';
-  el('hint').textContent = term ? (flipped ? '' : state.mode === 'new' && !own(state.seen,entry.id) && term.hint ? '提示 · ' + term.hint : '点击翻面') : total ? '本组练习完成' : '导入词表后开始练习';
+  const showHint = term && !flipped && state.mode === 'new' && state.stage === 1 && entry.round <= 1 && !own(state.seen,entry.id);
+  el('hint').textContent = testDone ? '已掌握 ' + mastered + ' · 未掌握 ' + missed + ' · 跳过 ' + (total-mastered-missed)
+    : term ? (showHint && term.hint ? '提示 · ' + term.hint : flipped ? '' : '点击翻面')
+    : total ? '本组练习完成' : '导入词表后开始练习';
   el('card').disabled = !term;
   el('card').setAttribute('aria-label',term ? [term.word,el('meaning').textContent,el('hint').textContent,'翻面'].filter(Boolean).join(' · ') : el('hint').textContent);
   for (const id of ['flip','audio','wrong','next']) el(id).disabled = !term;
-  el('back').disabled = state.index === 0;
+  el('wrong').hidden = testing;
+  el('next').textContent = testing ? '跳过' : '下一张';
+  el('back').disabled = testing || state.index === 0;
   el('newDeck').disabled = Object.keys(state.words).length === 0;
+  el('testOpen').disabled = el('newDeck').disabled;
   el('bookOpen').textContent = '错词本 · ' + Object.keys(state.mistakes).length;
   el('dictionary').href = 'https://www.merriam-webster.com/' + (term ? 'dictionary/' + encodeURIComponent(term.word) : '');
 }
 function move(offset, wrong=false) {
   const entry = current();
-  if (offset > 0 && !entry || offset < 0 && state.index === 0) return;
+  if ((offset > 0 && !entry) || (offset < 0 && (state.index === 0 || state.mode === 'test'))) return;
   stopAudio();
   message('');
   if (offset > 0) {
     if (wrong) state.mistakes = {...state.mistakes,[entry.id]:(own(state.mistakes,entry.id) ? state.mistakes[entry.id] : 0)+1};
-    if (state.mode === 'new') state.seen = {...state.seen,[entry.id]:true};
+    if (state.mode === 'new' && state.stage === 1) state.seen = {...state.seen,[entry.id]:true};
   }
   state.index += offset;
   flipped = false;
@@ -175,7 +241,19 @@ async function fullscreen() {
 }
 document.addEventListener('fullscreenchange',()=>el('fullscreen').textContent = document.fullscreenElement ? '退出全屏' : '全屏');
 el('importOpen').onclick = () => el('importDialog').showModal();
-el('newDeck').onclick = () => start(newQueue(),'new');
+el('newDeck').onclick = () => openPractice('new');
+el('testOpen').onclick = () => openPractice('test');
+el('testReview').onclick = () => openPractice('testReview');
+el('passes').onchange = updatePracticeInfo;
+el('practiceForm').onsubmit = event => {
+  event.preventDefault();
+  state.stage = Number(el('stage').value);
+  if (practiceMode !== 'test') state.passes = Number(el('passes').value);
+  state.order = el('order').value;
+  const passes = practiceMode === 'test' ? 1 : state.passes;
+  el('practiceDialog').close();
+  start(practiceQueue(practiceMode,passes,state.order),practiceMode);
+};
 el('importForm').onsubmit = event => {
   event.preventDefault();
   const {words,bad} = parse(el('paste').value);
@@ -183,16 +261,19 @@ el('importForm').onsubmit = event => {
     el('importError').textContent = bad.length ? '请检查第 ' + bad.join('、') + ' 行的格式。' : '请输入至少一行词表。';
     return;
   }
+  state.wordOrder = [...new Set([...state.wordOrder,...words.keys()])];
   state.words = {...state.words,...Object.fromEntries(words)};
   el('paste').value = '';
   el('importError').textContent = '';
   el('importDialog').close();
-  start(newQueue(),'new');
+  save();
+  render();
+  openPractice('new');
   if (storageAvailable) message('已导入 ' + words.size + ' 个词。');
 };
 function renderBook() {
   const ids = Object.keys(state.mistakes);
-  el('bookCount').textContent = ids.length ? ids.length + ' 个错词 · 每词每轮出现一次' : '错词本还是空的。';
+  el('bookCount').textContent = ids.length ? ids.length + ' 个错词' : '错词本还是空的。';
   el('review').disabled = !ids.length;
   el('book').replaceChildren(...ids.map(id => {
     const item = document.createElement('li');
@@ -207,7 +288,7 @@ function renderBook() {
   }));
 }
 el('bookOpen').onclick = () => { renderBook(); el('bookDialog').showModal(); };
-el('review').onclick = () => { el('bookDialog').close(); start(reviewQueue(),'review'); };
+el('review').onclick = () => { el('bookDialog').close(); openPractice('review'); };
 el('settingsOpen').onclick = () => { el('apiKey').value = apiKey; el('settingsDialog').showModal(); };
 function setKey(value) {
   stopAudio();
@@ -224,7 +305,76 @@ function setKey(value) {
 el('keyForm').onsubmit = event => { event.preventDefault(); setKey(el('apiKey').value.trim()); };
 el('clearKey').onclick = () => setKey('');
 for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => button.closest('dialog').close();
-el('card').onclick = el('flip').onclick = flip;
+function applyAppearance() {
+  const a = {...appearanceDefaults,...state.appearance};
+  const css = document.documentElement.style;
+  css.setProperty('--page',a.background);
+  css.setProperty('--ink',a.foreground);
+  css.setProperty('--en-size',a.englishSize + 'px');
+  css.setProperty('--zh-size',a.chineseSize + 'px');
+  css.setProperty('--en-font','"' + a.englishFont + '",serif');
+  css.setProperty('--zh-font','"' + a.chineseFont + '","Noto Sans CJK SC",sans-serif');
+}
+function fillAppearance(values) {
+  for (const field of Object.keys(appearanceDefaults)) el(field).value = values[field];
+}
+el('appearanceOpen').onclick = () => {
+  fillAppearance({...appearanceDefaults,...state.appearance});
+  el('appearanceDialog').showModal();
+};
+el('appearanceReset').onclick = () => fillAppearance(appearanceDefaults);
+el('appearanceForm').onsubmit = event => {
+  event.preventDefault();
+  state.appearance = Object.fromEntries(Object.keys(appearanceDefaults).map(field => [field,el(field).value]));
+  applyAppearance();
+  el('appearanceDialog').close();
+  message('外观已保存。');
+  save();
+};
+function grade(result) {
+  const entry = current();
+  if (state.mode !== 'test' || !entry) return;
+  state.testResults = {...state.testResults,[entry.id]:result};
+  move(1,result === 'miss');
+}
+el('miss').onclick = () => grade('miss');
+el('known').onclick = () => grade('known');
+const card = el('card');
+let drag = null;
+let ignoreClickUntil = 0;
+function resetDrag() {
+  drag = null;
+  card.classList.remove('dragging','drag-left','drag-right');
+  card.style.transform = '';
+}
+card.addEventListener('pointerdown',event => {
+  if (state.mode !== 'test' || !current() || !event.isPrimary || event.button !== 0) return;
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,dx:0};
+  card.setPointerCapture(event.pointerId);
+});
+card.addEventListener('pointermove',event => {
+  if (drag?.id !== event.pointerId) return;
+  const dx = event.clientX-drag.x;
+  const dy = event.clientY-drag.y;
+  if (Math.abs(dx) <= Math.abs(dy) && !drag.dx) return;
+  drag.dx = dx;
+  card.classList.toggle('dragging',Math.abs(dx)>8);
+  card.classList.toggle('drag-left',dx < -18);
+  card.classList.toggle('drag-right',dx > 18);
+  card.style.transform = 'translateX(' + Math.max(-90,Math.min(90,dx*.45)) + 'px)';
+});
+card.addEventListener('pointerup',event => {
+  if (drag?.id !== event.pointerId) return;
+  const dx = drag.dx;
+  resetDrag();
+  if (Math.abs(dx)>12) ignoreClickUntil = performance.now()+400;
+  if (Math.abs(dx)>=64) grade(dx<0 ? 'miss' : 'known');
+});
+for (const event of ['pointercancel','lostpointercapture']) card.addEventListener(event,resetDrag);
+card.onclick = event => {
+  if (!event.detail || performance.now() > ignoreClickUntil) flip();
+};
+el('flip').onclick = flip;
 el('next').onclick = () => move(1);
 el('back').onclick = () => move(-1);
 el('wrong').onclick = () => move(1,true);
@@ -240,6 +390,7 @@ document.addEventListener('keydown',event => {
   event.preventDefault();
   actions[key]();
 });
+applyAppearance();
 render();
 if (!storageAvailable) message('此浏览器无法读取本地存档。');
 </script>
