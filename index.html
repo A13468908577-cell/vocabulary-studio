@@ -33,9 +33,63 @@ body{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){.card[data-swipe] .swipe-label{transform:none}}
 #grade{justify-content:center;margin-top:12px}.miss{background:#813633;color:#fff}.known{background:#265f43;color:#fff}
 .catalog-list{list-style:none;margin:12px 0;padding:0}.catalog-list li{margin:0;border-bottom:1px solid var(--line)}.catalog-list button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:0;padding:12px 8px}.catalog-list button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.catalog-list small{white-space:nowrap}
+#homeView{padding:34px 0 32px}
+.home-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid #49605a;border-radius:24px;overflow:hidden;background:#182d2b;color:#f2f0eb}
+.home-copy{padding:clamp(24px,5vw,54px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.home-copy h2{margin:0 0 4px;font-size:16px;font-weight:400;color:#d7e5dc}
+.home-total{font:400 clamp(66px,12vw,116px)/.96 "Times New Roman",serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.04em}
+.home-unit{font-size:16px;letter-spacing:0;margin-left:10px;color:#d7e5dc}
+.home-rank{font-size:clamp(20px,3vw,28px);margin:18px 0 9px;font-weight:500}
+.home-goal{font-size:14px;color:#d6e1d9;margin:8px 0 0}
+.home-copy progress{margin:4px 0 0;max-width:320px;accent-color:#d5e7b4}
+.home-actions{padding:16px 0 22px}
+.home-section-title{font-size:17px;margin:0 0 12px;font-weight:500}
+.mountain{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(145deg,#1a3836,#526c5d);min-height:80px}
+.home-hero>.mountain{min-height:330px}
+.mountain[data-peak="1"]{background:linear-gradient(150deg,#133a35,#557c62)}
+.mountain[data-peak="2"]{background:linear-gradient(150deg,#183347,#658d89)}
+.mountain[data-peak="3"]{background:linear-gradient(150deg,#263c58,#8595ab)}
+.mountain[data-peak="4"]{background:linear-gradient(150deg,#322b52,#85768f)}
+.mountain[data-peak="5"]{background:linear-gradient(150deg,#222746,#9c7c69)}
+.mountain .sun,.mountain .ridge{position:absolute;pointer-events:none}
+.mountain .sun{width:21%;aspect-ratio:1;right:16%;top:15%;border-radius:50%;background:#f3ddaa;box-shadow:0 0 35px #f3ddaa55}
+.mountain .ridge{inset:0}
+.mountain .distant{background:#c3d8c880;clip-path:polygon(0 79%,12% 63%,23% 71%,38% 46%,53% 64%,72% 41%,100% 70%,100% 100%,0 100%)}
+.mountain .peak{background:linear-gradient(130deg,#c4d6a5,#487e70 62%,#274345);clip-path:polygon(0 91%,18% 76%,28% 79%,49% var(--tip,59%),64% var(--shoulder,73%),74% 68%,100% 91%,100% 100%,0 100%)}
+.mountain .face{background:#142e37a0;clip-path:polygon(49% var(--tip,59%),64% var(--shoulder,73%),74% 68%,100% 91%,100% 100%,51% 100%,59% 79%)}
+.mountain .foreground{background:#112928;clip-path:polygon(0 88%,24% 93%,47% 89%,62% 94%,85% 88%,100% 85%,100% 100%,0 100%)}
+.mountain[data-peak="1"]{--tip:49%;--shoulder:65%}.mountain[data-peak="2"]{--tip:39%;--shoulder:57%}
+.mountain[data-peak="3"]{--tip:30%;--shoulder:51%}.mountain[data-peak="4"]{--tip:21%;--shoulder:43%}.mountain[data-peak="5"]{--tip:12%;--shoulder:38%}
+.mountain[data-peak="2"] .peak,.mountain[data-peak="3"] .peak,.mountain[data-peak="4"] .peak,.mountain[data-peak="5"] .peak{background:linear-gradient(140deg,#edf4e7 0%,#a8c6c5 50%,#385d73 82%)}
+.mountain[data-peak="4"] .sun,.mountain[data-peak="5"] .sun{background:#ffd2ad}
+.level-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0}
+.level-grid li{margin:0;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.level-grid li[aria-current]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.level-caption{padding:9px 10px 10px}
+.level-caption strong,.level-caption small{display:block}
+.level-caption strong{font-weight:500}
+.level-caption small{font-size:13px}
+@media(max-width:760px){.level-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.home-hero>.mountain{min-height:230px}}
+@media(max-width:520px){#homeView{padding-top:18px}.home-hero{grid-template-columns:1fr}.home-hero>.mountain{min-height:150px;order:-1}.mountain .sun{width:15%}.home-copy{padding:20px 22px 25px}}
 </style>
 <main>
-<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="catalogOpen">选择词表</button><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
+<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="homeOpen" aria-current="page">首页</button><button id="catalogOpen">选择词表</button><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
+<section id="homeView" aria-label="学习首页">
+<div class="home-hero">
+  <div class="home-copy">
+    <h2 id="homeHeading" tabindex="-1">已掌握单词</h2>
+    <div class="home-total"><span id="homeTotal">0</span><span class="home-unit">词</span></div>
+    <p class="home-rank" id="homeRank"></p>
+    <progress id="homeProgress" aria-label="下一级进度" value="0" max="100"></progress>
+    <p class="home-goal" id="homeGoal"></p>
+  </div>
+  <div class="mountain" id="homeMountain" aria-hidden="true"><span class="sun"></span><span class="ridge distant"></span><span class="ridge peak"></span><span class="ridge face"></span><span class="ridge foreground"></span></div>
+</div>
+<div class="row home-actions"><button id="homeCatalog" class="primary">选择词表</button><button id="resumeStudy" hidden>继续背诵</button></div>
+<h2 class="home-section-title">山峰等级</h2>
+<ol class="level-grid" id="levelGrid"></ol>
+</section>
+<section id="studyView" aria-label="闪卡练习" hidden>
 <p class="muted" id="masterySummary" aria-label="词汇掌握统计"></p>
 <div class="meta"><span id="mode"></span><span id="count"></span></div>
 <progress id="progress" aria-label="本组学习进度" value="0" max="1"></progress>
@@ -43,11 +97,12 @@ body{overflow-x:clip}
 <span class="swipe-label" id="swipeLabel" aria-hidden="true"></span>
 <span class="word" id="word" lang="en"></span><span class="meaning" id="meaning"></span><span class="hint" id="hint"></span>
 </button>
-<div class="row controls"><button id="back">上一张</button><button id="flip">翻面</button><button id="audio">真人发音</button><button id="wrong">标为错词</button><button class="primary" id="next">下一张</button><button id="fullscreen">全屏</button></div>
+<div class="row controls"><button id="back">上一张</button><button id="flip">翻面</button><button id="audio">真人发音</button><button id="wrong">标为错词</button><button id="markKnown">已掌握</button><button class="primary" id="next">下一张</button><button id="fullscreen">全屏</button></div>
 <div class="row" id="grade" hidden><button class="miss" id="miss">未掌握（左拖）</button><button class="known" id="known">已掌握（右拖）</button></div>
 <div class="center"><button class="primary" id="testReview" hidden>学习本次错词</button></div>
 <p class="status center" id="status" role="status"></p>
-<footer><span>Space 翻面并朗读 · Enter 下一张 · ← 上一张 · R 重播 · F 全屏 · Esc 退出</span><a class="credit" id="dictionary" href="https://www.merriam-webster.com/" target="_blank" rel="noopener noreferrer"><img src="https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png" width="50" height="50" alt="Merriam-Webster"><span>Merriam-Webster's Collegiate<sup>®</sup> Dictionary</span></a></footer>
+</section>
+<footer><span id="keyLegend" hidden>Space 翻面并朗读 · Enter 下一张 · ← 上一张 · R 重播 · F 全屏 · Esc 退出</span><a class="credit" id="dictionary" href="https://www.merriam-webster.com/" target="_blank" rel="noopener noreferrer"><img src="https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png" width="50" height="50" alt="Merriam-Webster"><span>Merriam-Webster's Collegiate<sup>®</sup> Dictionary</span></a></footer>
 </main>
 <dialog id="catalogDialog" aria-labelledby="catalogTitle"><h2 id="catalogTitle">选择词表</h2><p class="muted" id="catalogStatus" role="status"></p><ul class="catalog-list" id="catalogList"></ul><div class="row"><button id="catalogBack" hidden>返回词表</button><button data-close>关闭</button></div></dialog>
 <dialog id="importDialog"><h2>导入词表</h2><p class="muted">每行一词，各列用 Tab 或竖线 | 隔开。提示可留空，权重可作为第四列填写（1–10）。同名词会更新。</p><form id="importForm"><label for="paste">英文 | 中文 | 提示 | 权重</label><textarea id="paste" required placeholder="cruel | 残忍的 | a cruel joke | 3"></textarea><p id="importError" role="status"></p><div class="row"><button class="primary">导入并选择练习</button><button type="button" data-close>关闭</button></div></form></dialog>
@@ -148,6 +203,58 @@ function practiceQueue(mode,passes,order) {
     return terms.map(id => ({id,round:i+1}));
   }).flat();
 }
+const levels = [
+  {name:'山麓', required:0, altitude:'0 米'},
+  {name:'青峰', required:100, altitude:'1,000 米'},
+  {name:'云峰', required:500, altitude:'2,500 米'},
+  {name:'雪峰', required:1500, altitude:'4,500 米'},
+  {name:'天际峰', required:3000, altitude:'6,500 米'},
+  {name:'巅峰', required:5000, altitude:'8,849 米'}
+];
+const rankNumber = new Intl.NumberFormat('zh-CN');
+let onHome = true;
+function rankIndex(count) {
+  return levels.findLastIndex(level => count >= level.required);
+}
+function showHome(isHome, focus = false) {
+  onHome = isHome;
+  el('homeView').hidden = !isHome;
+  el('studyView').hidden = isHome;
+  el('keyLegend').hidden = isHome;
+  if (isHome) {
+    finishSwipe();
+    stopAudio();
+    el('homeOpen').setAttribute('aria-current','page');
+    if (focus) el('homeHeading').focus();
+  } else {
+    el('homeOpen').removeAttribute('aria-current');
+    if (focus && current()) el('card').focus();
+  }
+}
+function mountLevels() {
+  el('levelGrid').innerHTML = levels.map((level,index) =>
+    '<li><div class="mountain" data-peak="' + index + '" aria-hidden="true"><span class="sun"></span><span class="ridge distant"></span><span class="ridge peak"></span><span class="ridge face"></span><span class="ridge foreground"></span></div><div class="level-caption"><strong>' + level.name +
+    '</strong><small>' + level.altitude + '</small><small>' + rankNumber.format(level.required) + ' 词</small></div></li>'
+  ).join('');
+}
+function renderHome(count) {
+  const index = rankIndex(count);
+  const level = levels[index];
+  const next = levels[index+1];
+  el('homeTotal').textContent = rankNumber.format(count);
+  el('homeRank').textContent = level.name + ' · 海拔 ' + level.altitude;
+  el('homeMountain').dataset.peak = index;
+  el('homeProgress').max = next ? next.required-level.required : 1;
+  el('homeProgress').value = next ? count-level.required : 1;
+  el('homeGoal').textContent = next ? '距' + next.name + '还差 ' + rankNumber.format(next.required-count) + ' 词' : '已达最高等级';
+  el('resumeStudy').hidden = state.queue.length === 0;
+  el('resumeStudy').textContent = current() ? '继续背诵' : '查看上次练习';
+  Array.from(el('levelGrid').children).forEach((item,tier) => {
+    if (tier === index) item.setAttribute('aria-current','step');
+    else item.removeAttribute('aria-current');
+  });
+}
+
 function stopAudio() { audioGeneration++; player.pause(); }
 function start(queue,mode) {
   finishSwipe();
@@ -158,12 +265,13 @@ function start(queue,mode) {
   message('');
   save();
   render();
-  if (queue.length) el('card').focus();
+  showHome(false,true);
 }
 function current() { return state.queue[state.index]; }
 function render() {
   const words = state.wordOrder;
   const totalMastered = words.filter(id => own(state.mastery,id) && state.mastery[id] === 'known').length;
+  renderHome(totalMastered);
   const unmastered = words.filter(id => own(state.mastery,id) && state.mastery[id] === 'miss').length;
   el('masterySummary').textContent = '已掌握 ' + totalMastered + ' / ' + words.length + ' · 未掌握 ' + unmastered + ' · 未测试 ' + (words.length-totalMastered-unmastered);
   const entry = current();
@@ -192,8 +300,9 @@ function render() {
     : total ? '本组练习完成' : '导入词表后开始练习';
   el('card').disabled = !term;
   el('card').setAttribute('aria-label',term ? [term.word,el('meaning').textContent,el('hint').textContent,'翻面'].filter(Boolean).join(' · ') : el('hint').textContent);
-  for (const id of ['flip','audio','wrong','next']) el(id).disabled = !term;
+  for (const id of ['flip','audio','wrong','markKnown','next']) el(id).disabled = !term;
   el('wrong').hidden = testing;
+  el('markKnown').hidden = testing;
   el('next').textContent = testing ? '跳过' : '下一张';
   el('back').disabled = testing || state.index === 0;
   el('newDeck').disabled = Object.keys(state.words).length === 0;
@@ -202,7 +311,7 @@ function render() {
   el('bookOpen').textContent = '错词本 · ' + Object.keys(state.mistakes).length;
   el('dictionary').href = 'https://www.merriam-webster.com/' + (term ? 'dictionary/' + encodeURIComponent(term.word) : '');
 }
-function move(offset, wrong=false) {
+function move(offset, wrong=false, known=false) {
   if (swipeExit) return;
   resetSwipeMotion();
   const entry = current();
@@ -214,6 +323,7 @@ function move(offset, wrong=false) {
       state.mistakes = {...state.mistakes,[entry.id]:(own(state.mistakes,entry.id) ? state.mistakes[entry.id] : 0)+1};
       state.mastery = {...state.mastery,[entry.id]:'miss'};
     }
+    if (known) state.mastery = {...state.mastery,[entry.id]:'known'};
     if (state.mode === 'catalog' || (state.mode === 'new' && state.stage === 1)) state.seen = {...state.seen,[entry.id]:true};
   }
   state.index += offset;
@@ -358,6 +468,9 @@ function startCatalogGroup(title, words) {
   el('catalogDialog').close();
   start(entries.map(([id,term]) => ({id,round:1,term})),'catalog');
 }
+el('homeOpen').onclick = () => showHome(true,true);
+el('resumeStudy').onclick = () => showHome(false,true);
+el('homeCatalog').onclick = () => el('catalogOpen').click();
 el('catalogOpen').onclick = () => { el('catalogDialog').showModal(); void showCatalog(); };
 el('catalogBack').onclick = showCatalog;
 el('importOpen').onclick = () => el('importDialog').showModal();
@@ -567,10 +680,11 @@ el('flip').onclick = flip;
 el('next').onclick = () => move(1);
 el('back').onclick = () => move(-1);
 el('wrong').onclick = () => move(1,true);
+el('markKnown').onclick = () => move(1,false,true);
 el('audio').onclick = () => pronounce();
 el('fullscreen').onclick = fullscreen;
 document.addEventListener('keydown',event => {
-  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+  if (onHome || event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
   if (event.target.matches('input,textarea,select,[contenteditable]')) return;
   const actions = {' ':flip, Enter:()=>move(1), ArrowLeft:()=>move(-1), r:()=>pronounce(), f:fullscreen};
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -579,6 +693,7 @@ document.addEventListener('keydown',event => {
   event.preventDefault();
   actions[key]();
 });
+mountLevels();
 applyAppearance();
 render();
 if (!storageAvailable) message('此浏览器无法读取本地存档。');
