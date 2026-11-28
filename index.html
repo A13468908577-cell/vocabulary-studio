@@ -73,7 +73,7 @@ body{overflow-x:clip}
 @media(max-width:520px){#homeView{padding-top:18px}.home-hero{grid-template-columns:1fr}.home-hero>.mountain{min-height:150px;order:-1}.mountain .sun{width:15%}.home-copy{padding:20px 22px 25px}}
 </style>
 <main>
-<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="homeOpen" aria-current="page">首页</button><button id="catalogOpen">词书学习</button><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">发音设置</button></nav></header>
+<header><h1>Vocabulary Studio</h1><nav aria-label="学习工具"><button id="homeOpen" aria-current="page">首页</button><button id="catalogOpen">词书学习</button><button id="importOpen">导入词表</button><button id="newDeck">背诵设置</button><button id="testOpen">首轮测试</button><button id="bookOpen">错词本</button><button id="backupExport">导出备份</button><button id="appearanceOpen">外观设置</button><button id="settingsOpen">音频设置</button></nav></header>
 <section id="homeView" aria-label="学习首页">
 <div class="home-hero">
   <div class="home-copy">
@@ -98,14 +98,16 @@ body{overflow-x:clip}
 <span class="swipe-label" id="swipeLabel" aria-hidden="true"></span>
 <span class="word" id="word" lang="en"></span><span class="meaning" id="meaning"></span><span class="hint" id="hint"></span>
 </button>
-<div class="row controls"><button id="back">上一张</button><button id="flip">翻面</button><button id="audio">真人发音</button><button id="wrong">标为错词</button><button id="markKnown">已掌握</button><button class="primary" id="next">下一张</button><button id="fullscreen">全屏</button></div>
+<div class="row controls"><button id="back">上一张</button><button id="flip">翻面</button><button id="audio">朗读</button><button id="wrong">标为错词</button><button id="markKnown">已掌握</button><button class="primary" id="next">下一张</button><button id="fullscreen">全屏</button></div>
 <div class="row" id="grade" hidden><button class="miss" id="miss">未掌握（左拖）</button><button class="known" id="known">已掌握（右拖）</button></div>
 <div class="center"><button class="primary" id="testReview" hidden>学习本次错词</button></div>
 <p class="status center" id="status" role="status"></p>
 </section>
-<footer><span id="keyLegend" hidden>Space 翻面并朗读 · Enter 下一张 · ← 上一张 · R 重播 · F 全屏 · Esc 退出</span><a class="credit" id="dictionary" href="https://www.merriam-webster.com/" target="_blank" rel="noopener noreferrer"><img src="https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png" width="50" height="50" alt="Merriam-Webster"><span>Merriam-Webster's Collegiate<sup>®</sup> Dictionary</span></a></footer>
+<footer><span id="keyLegend" hidden>Space 翻面并朗读 · Enter / → 下一张 · ← 上一张 · R 重播 · F 全屏 · Esc 退出</span><a class="credit" id="dictionary" href="https://www.merriam-webster.com/" target="_blank" rel="noopener noreferrer"><img src="https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png" width="50" height="50" alt="Merriam-Webster"><span>Merriam-Webster's Collegiate<sup>®</sup> Dictionary</span></a></footer>
 </main>
-<dialog id="catalogDialog" aria-labelledby="catalogTitle"><h2 id="catalogTitle">选择词表</h2><p class="muted" id="catalogStatus" role="status"></p><ul class="catalog-list" id="catalogList"></ul><div class="row"><button id="catalogBack" hidden>返回词表</button><button data-close>关闭</button></div></dialog>
+<dialog id="catalogDialog" aria-labelledby="catalogTitle"><h2 id="catalogTitle">选择词表</h2><p class="muted" id="catalogStatus" role="status"></p><ul class="catalog-list" id="catalogList"></ul><section id="personalSection"><h3>我的词书</h3><ul class="catalog-list" id="personalList"></ul><button id="addPersonalBook">＋ 添加自己的词书</button><p class="muted">仅保存在当前设备的当前浏览器，不公开上传。关闭网页后仍保留；清理网站数据、无痕浏览或更换设备可能丢失，请导出备份。</p><div class="row"><button id="exportPersonal">备份我的词书</button><button id="restorePersonal">恢复词书备份</button><input id="personalFile" type="file" accept="application/json,.json" hidden></div></section><div class="row"><button id="catalogBack" hidden>返回词表</button><button data-close>关闭</button></div></dialog>
+<dialog id="personalDialog"><h2>添加自己的词书</h2><p>① 填写词书名称。② 从 Excel 复制英文、中文两列，或按下面的格式粘贴，每行一个词。③ 保存后在“我的词书”中选择，每个 List 50 词。</p><p class="muted">格式：英文 | 中文 | 提示（可选） | 权重（可选，1–10）。支持 Tab 分隔；不要复制表头。同一本词书内相同单词会合并。</p><form id="personalForm"><label for="personalTitle">词书名称</label><input id="personalTitle" maxlength="80" required><label for="personalText">词表内容</label><textarea id="personalText" required placeholder="apple | 苹果
+climb | 攀登 | climb a mountain"></textarea><p id="personalError" role="status"></p><div class="row"><button class="primary">保存我的词书</button><button type="button" data-close>取消</button></div></form></dialog>
 <dialog id="importDialog"><h2>导入词表</h2><p class="muted">每行一词，各列用 Tab 或竖线 | 隔开。提示可留空，权重可作为第四列填写（1–10）。每次导入会替换本通道的待背词表，不与历史词汇或词书合并。历史掌握记录保留。</p><p id="importSummary" class="muted"></p><div class="row"><button id="resumeImport">继续本次导入</button><button id="clearImport">清空本次待背词表</button><button id="undoClearImport" hidden>撤销清空</button></div><form id="importForm"><label for="paste">英文 | 中文 | 提示 | 权重</label><textarea id="paste" required placeholder="cruel | 残忍的 | a cruel joke | 3"></textarea><p id="importError" role="status"></p><div class="row"><button class="primary">导入并选择练习</button><button type="button" data-close>关闭</button></div></form></dialog>
 <dialog id="bookDialog"><h2>错词本</h2><p id="bookCount"></p><div class="row"><button class="primary" id="review">选择错词练习</button><button data-close>关闭</button></div><ul id="book"></ul></dialog>
 <dialog id="practiceDialog"><h2 id="practiceTitle">背诵设置</h2><form id="practiceForm">
@@ -124,7 +126,7 @@ body{overflow-x:clip}
 <div><label for="background">页面和卡片背景色</label><input id="background" type="color"></div>
 <div><label for="foreground">文字颜色</label><input id="foreground" type="color"></div>
 </div><div class="row"><button class="primary">保存外观</button><button type="button" id="appearanceReset">恢复默认</button><button type="button" data-close>关闭</button></div></form></dialog>
-<dialog id="settingsDialog"><h2>真人美音</h2><p class="muted">密钥保存在这个浏览器。播放时，查词请求会将密钥直接发送给 Merriam-Webster。</p><form id="keyForm"><label for="apiKey">Collegiate Dictionary API Key</label><input id="apiKey" type="password" autocomplete="off" spellcheck="false"><p><a href="https://www.dictionaryapi.com/register/index" target="_blank" rel="noopener noreferrer">注册 Merriam-Webster API</a></p><div class="row"><button class="primary">保存设置</button><button type="button" id="clearKey">清除密钥</button><button type="button" data-close>关闭</button></div></form></dialog>
+<dialog id="settingsDialog"><h2>音频设置</h2><p class="muted">密钥保存在这个浏览器。使用真人美音时，查词请求会将密钥直接发送给 Merriam-Webster；系统朗读不使用密钥。</p><form id="keyForm"><label for="audioProvider">朗读方式</label><select id="audioProvider"><option value="auto">自动：有密钥用真人美音，失败时用系统朗读</option><option value="system">系统朗读（无需 API Key）</option><option value="mw">仅 Merriam-Webster 真人美音</option></select><p class="muted">系统朗读使用设备的英语合成语音。离线需设备已安装本地英语语音，部分浏览器不支持。系统语音与真人录音不同；此设置不会公开你的密钥。</p><label for="apiKey">Collegiate Dictionary API Key</label><input id="apiKey" type="password" autocomplete="off" spellcheck="false"><p><a href="https://www.dictionaryapi.com/register/index" target="_blank" rel="noopener noreferrer">注册 Merriam-Webster API</a></p><div class="row"><button class="primary">保存设置</button><button type="button" id="clearKey">清除密钥</button><button type="button" data-close>关闭</button></div></form></dialog>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
@@ -134,7 +136,7 @@ let catalogRequest;
 const keyName = 'vocabulary-studio.collegiate.v1';
 const appearanceDefaults = {englishFont:'Times New Roman',chineseFont:'PingFang SC',englishSize:76,chineseSize:64,background:'#252525',foreground:'#f2f0eb'};
 const stageNames = ['','新词','第二轮','第三轮','第四轮'];
-const empty = {channelsVersion:1,activeSource:null,importIds:[],sessions:{},clearedImport:null,words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},mastery:null,ranking:null,appearance:appearanceDefaults};
+const empty = {personalBooks:[],audioProvider:'auto',channelsVersion:1,activeSource:null,importIds:[],sessions:{},clearedImport:null,words:{},wordOrder:[],mistakes:{},queue:[],index:0,mode:'new',seen:{},stage:1,order:'random',passes:1,testResults:{},mastery:null,ranking:null,appearance:appearanceDefaults};
 let practiceMode = 'new';
 let state = {...empty};
 let apiKey = '';
@@ -317,7 +319,7 @@ function renderHome(count) {
   });
 }
 
-function stopAudio() { audioGeneration++; player.pause(); }
+function stopAudio() { audioGeneration++; player.pause(); window.speechSynthesis?.cancel(); }
 function start(queue,mode) {
   finishSwipe();
   stopAudio();
@@ -367,7 +369,7 @@ function render() {
   el('wrong').hidden = testing;
   el('markKnown').hidden = testing;
   el('next').textContent = testing ? '跳过' : '下一张';
-  el('back').disabled = testing || state.index === 0;
+  el('back').disabled = state.index === 0;
   el('newDeck').disabled = sourceIds().length === 0;
   el('testOpen').disabled = el('newDeck').disabled;
   el('backupExport').disabled = state.wordOrder.length === 0;
@@ -379,7 +381,7 @@ function move(offset, wrong=false, known=false) {
   resetSwipeMotion();
   updateRanking();
   const entry = current();
-  if ((offset > 0 && !entry) || (offset < 0 && (state.index === 0 || state.mode === 'test'))) return;
+  if ((offset > 0 && !entry) || (offset < 0 && state.index === 0)) return;
   stopAudio();
   message('');
   if (offset > 0) {
@@ -405,10 +407,19 @@ function recordingUrl(id) {
 async function pronounce(quiet=false) {
   const entry = current();
   if (!entry) return;
-  if (!apiKey) { if (!quiet) message('请在发音设置中输入 API Key，也可点击页脚词典链接试听。'); return; }
+
   stopAudio();
   const generation = audioGeneration;
-  const word = state.words[entry.id].word;
+  const word = (entry.term ?? state.words[entry.id]).word;
+  if (state.audioProvider === 'system' || (state.audioProvider !== 'mw' && (!apiKey || navigator.onLine === false))) {
+    speakSystem(word,generation); return;
+  }
+  if (!apiKey) { message('请添加 API Key，或在音频设置选择系统朗读。'); return; }
+  const fallback = reason => {
+    if (generation !== audioGeneration) return;
+    if (state.audioProvider === 'auto') speakSystem(word,generation);
+    else message(reason);
+  };
   message('正在查找真人录音…');
   try {
     let url = recordings.get(entry.id);
@@ -417,14 +428,14 @@ async function pronounce(quiet=false) {
       endpoint.searchParams.set('key',apiKey);
       const response = await fetch(endpoint,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
       if (generation !== audioGeneration) return;
-      if (response.status === 429) { message('查询次数达到上限，请稍后再试。'); return; }
-      if (!response.ok) { message('韦氏词典拒绝了查询，请检查 Collegiate API Key。'); return; }
+      if (response.status === 429) { fallback('查询次数达到上限，请稍后再试。'); return; }
+      if (!response.ok) { fallback('请检查 Collegiate API Key。'); return; }
       const data = await response.json();
       if (generation !== audioGeneration) return;
-      if (!Array.isArray(data)) { message('请检查 Collegiate API Key。'); return; }
+      if (!Array.isArray(data)) { fallback('请检查 Collegiate API Key。'); return; }
       const matches = data.filter(item => item?.meta?.id?.split(':')[0].toLowerCase() === entry.id || item?.meta?.stems?.includes(entry.id));
       url = matches.flatMap(item => item.hwi?.prs || []).map(pr => recordingUrl(pr.sound?.audio)).find(Boolean);
-      if (!url) { message('未找到真人录音，可点击页脚打开词典。'); return; }
+      if (!url) { fallback('未找到真人录音。'); return; }
       recordings.set(entry.id,url);
     }
     if (player.src !== url) player.src = url;
@@ -432,15 +443,31 @@ async function pronounce(quiet=false) {
     await player.play();
     if (generation === audioGeneration) message('正在播放真人美音');
   } catch {
-    if (generation === audioGeneration) message('发音暂时不可用，请检查网络，或点击页脚词典链接。');
+    fallback('发音暂时不可用，请检查网络。');
   }
 }
+function speakSystem(word,generation) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { message('此浏览器不支持系统朗读，请使用支持语音的浏览器。'); return; }
+  const voices = window.speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+  const local = voices.filter(v => v.localService);
+  if (navigator.onLine === false && !local.length) { message('未检测到本地英语语音，请先在设备设置中下载英语语音，再离线使用。'); return; }
+  const candidates = local.length ? local : voices;
+  const utterance = new window.SpeechSynthesisUtterance(word);
+  utterance.lang = 'en-US';
+  utterance.voice = candidates.find(v => v.lang.toLowerCase() === 'en-us') ?? candidates[0] ?? null;
+  utterance.onend = () => { if (generation === audioGeneration) message(''); };
+  utterance.onerror = () => { if (generation === audioGeneration) message('系统朗读不可用，请检查设备英语语音和媒体音量。'); };
+  if (generation !== audioGeneration) return;
+  window.speechSynthesis.speak(utterance);
+  message('正在播放系统英语语音');
+}
 player.addEventListener('ended',()=>message(''));
+window.speechSynthesis?.getVoices();
 function flip() {
   if (!current() || swipeExit) return;
   flipped = !flipped;
   render();
-  if (flipped) void pronounce(true);
+  void pronounce(true);
 }
 async function fullscreen() {
   try {
@@ -452,6 +479,7 @@ document.addEventListener('fullscreenchange',()=>el('fullscreen').textContent = 
 function makeBackup() {
   return {
     version: 1,
+    personalBooks: state.personalBooks,
     learningChannels: {activeSource:state.activeSource,importIds:state.importIds,sessions:state.sessions},
     ranking: state.ranking,
     words: state.wordOrder.map(id => ({
@@ -496,6 +524,8 @@ function loadCatalog() {
   return catalogRequest;
 }
 async function showCatalog() {
+  el('personalSection').hidden = false;
+  renderPersonalBooks();
   el('catalogTitle').textContent = '选择词表';
   el('catalogBack').hidden = true;
   el('catalogList').replaceChildren();
@@ -510,6 +540,7 @@ async function showCatalog() {
   }
 }
 function showCatalogGroups(list) {
+  el('personalSection').hidden = true;
   el('catalogTitle').textContent = list.title;
   el('catalogBack').hidden = false;
   el('catalogStatus').textContent = '每个 List 独立保存学习进度；点击可接着上次的位置背诵。';
@@ -521,14 +552,15 @@ function showCatalogGroups(list) {
     }).length;
     const name = '第 ' + (index+1) + ' 组';
     const title = list.title + ' · ' + name;
-    const session = state.sessions['book:' + title];
+    const sourceKey = list.personal ? 'personal:' + list.id + ':' + index : 'book:' + title;
+    const session = state.sessions[sourceKey];
     const done = words.filter(term => session?.completed?.[normalize(term.word)]).length;
     const item = catalogButton('List ' + (index+1),'进度 ' + done + '/' + words.length + ' · 已掌握 ' + known,
-      () => startCatalogGroup(title,words));
+      () => startCatalogGroup(title,words,false,sourceKey));
     if (done) {
       const restart = document.createElement('button');
       restart.textContent = '重新背诵 List ' + (index+1);
-      restart.onclick = () => startCatalogGroup(title,words,true);
+      restart.onclick = () => startCatalogGroup(title,words,true,sourceKey);
       item.append(restart);
     }
     return item;
@@ -536,7 +568,7 @@ function showCatalogGroups(list) {
   el('catalogList').replaceChildren(...groups);
   el('catalogList').firstElementChild?.firstElementChild?.focus();
 }
-function startCatalogGroup(title, words, restart=false) {
+function startCatalogGroup(title, words, restart=false, sourceKey=null) {
   const entries = words.map(term => [normalize(term.word),term]);
   const newWords = entries.filter(([id]) => !own(state.words,id));
   // Finish any pending swipe under the old session before replacing the queue.
@@ -544,7 +576,7 @@ function startCatalogGroup(title, words, restart=false) {
   state.words = {...state.words,...Object.fromEntries(newWords)};
   state.wordOrder = [...state.wordOrder,...newWords.map(([id]) => id)];
   checkpoint();
-  const key = 'book:' + title;
+  const key = sourceKey ?? 'book:' + title;
   if (restart || !state.sessions[key]) {
     state.sessions[key] = {title,ids:entries.map(([id])=>id),terms:Object.fromEntries(entries),queue:entries.map(([id,term])=>({id,round:1,term})),index:0,mode:'catalog',testResults:{},completed:{}};
     if (state.activeSource === key) state.activeSource = null;
@@ -553,6 +585,65 @@ function startCatalogGroup(title, words, restart=false) {
   el('catalogDialog').close();
   save(); render(); showHome(false,true);
 }
+function renderPersonalBooks() {
+  el('personalList').replaceChildren(...state.personalBooks.map(book => catalogButton(book.title,
+    book.words.length + ' 个词 · 仅自己可见', () => showCatalogGroups({...book,personal:true}))));
+  el('exportPersonal').disabled = !state.personalBooks.length;
+}
+el('addPersonalBook').onclick = () => { el('catalogDialog').close(); el('personalDialog').showModal(); };
+el('personalForm').onsubmit = event => {
+  event.preventDefault();
+  const title = el('personalTitle').value.trim();
+  const {words,bad} = parse(el('personalText').value);
+  if (!title || !words.size || bad.length) { el('personalError').textContent = bad.length ? '请检查第 ' + bad.join('、') + ' 行。' : '请填写名称及至少一个词。'; return; }
+  const book = {id:crypto.randomUUID(),title,words:[...words.values()]};
+  const updated = [...state.personalBooks,book];
+  try { localStorage.setItem(stateKey,JSON.stringify({...state,personalBooks:updated})); }
+  catch { el('personalError').textContent = '保存失败，浏览器空间不足或禁止存储。请先备份，不要关闭此输入框。'; return; }
+  state.personalBooks = updated;
+  el('personalTitle').value = ''; el('personalText').value = ''; el('personalError').textContent = '';
+  el('personalDialog').close(); el('catalogDialog').showModal(); void showCatalog();
+};
+el('exportPersonal').onclick = () => {
+  const sessions = Object.fromEntries(Object.entries(state.sessions).filter(([key]) => key.startsWith('personal:')));
+  const blob = new Blob([JSON.stringify({version:1,personalBooks:state.personalBooks,sessions})],{type:'application/json'});
+  const url = URL.createObjectURL(blob); const link = document.createElement('a');
+  link.href = url; link.download = '登峰英语-我的词书备份.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+};
+el('restorePersonal').onclick = () => el('personalFile').click();
+el('personalFile').onchange = async event => {
+  const file = event.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.version !== 1 || !Array.isArray(data.personalBooks)) throw new Error();
+    const books = data.personalBooks.map(book => {
+      if (typeof book.title !== 'string' || !book.title.trim() || !Array.isArray(book.words) || !book.words.length) throw new Error();
+      const unique = new Map();
+      for (const term of book.words) {
+        if (typeof term.word !== 'string' || !term.word.trim() || typeof term.meaning !== 'string' || !term.meaning.trim()) throw new Error();
+        unique.set(normalize(term.word),{word:term.word,meaning:term.meaning,hint:typeof term.hint === 'string'?term.hint:'',weight:Number.isInteger(term.weight)&&term.weight>=1&&term.weight<=10?term.weight:1});
+      }
+      return {id:typeof book.id === 'string' && /^[a-zA-Z0-9-]{1,100}$/.test(book.id)?book.id:crypto.randomUUID(),title:book.title.slice(0,80),words:[...unique.values()]};
+    });
+    // Existing books and progress win; restore missing books without overwriting current learning.
+    const updated = [...state.personalBooks];
+    for (const book of books) if (!updated.some(b => b.id === book.id)) updated.push(book);
+    const sessions = {...state.sessions};
+    for (const book of books) for (let i=0;i<Math.ceil(book.words.length/50);i++) {
+      const key = 'personal:' + book.id + ':' + i, old = data.sessions?.[key];
+      if (sessions[key] || !old) continue;
+      const terms = book.words.slice(i*50,(i+1)*50), ids = terms.map(t=>normalize(t.word));
+      const completed = Object.fromEntries(ids.filter(id=>old.completed?.[id]===true).map(id=>[id,true]));
+      const index = Number.isInteger(old.index)?Math.max(0,Math.min(old.index,terms.length)):0;
+      sessions[key] = {title:book.title+' · 第 '+(i+1)+' 组',ids,terms:Object.fromEntries(terms.map(t=>[normalize(t.word),t])),queue:terms.map(t=>({id:normalize(t.word),round:1,term:t})),index,mode:'catalog',testResults:{},completed};
+    }
+    localStorage.setItem(stateKey,JSON.stringify({...state,personalBooks:updated,sessions}));
+    state.personalBooks = updated; state.sessions = sessions; renderPersonalBooks();
+    el('catalogStatus').textContent = '词书备份已恢复，已有词书和进度保留。';
+  } catch { el('catalogStatus').textContent = '恢复失败：请检查备份格式或浏览器可用空间。'; }
+  event.target.value = '';
+};
 el('homeOpen').onclick = () => showHome(true,true);
 el('resumeStudy').onclick = () => showHome(false,true);
 el('homeCatalog').onclick = () => el('catalogOpen').click();
@@ -639,7 +730,7 @@ function renderBook() {
 }
 el('bookOpen').onclick = () => { renderBook(); el('bookDialog').showModal(); };
 el('review').onclick = () => { el('bookDialog').close(); openPractice('review'); };
-el('settingsOpen').onclick = () => { el('apiKey').value = apiKey; el('settingsDialog').showModal(); };
+el('settingsOpen').onclick = () => { el('audioProvider').value = state.audioProvider; el('apiKey').value = apiKey; el('settingsDialog').showModal(); };
 function setKey(value) {
   stopAudio();
   recordings.clear();
@@ -652,7 +743,7 @@ function setKey(value) {
   } catch { message('浏览器无法保存设置。'); }
   el('settingsDialog').close();
 }
-el('keyForm').onsubmit = event => { event.preventDefault(); setKey(el('apiKey').value.trim()); };
+el('keyForm').onsubmit = event => { event.preventDefault(); state.audioProvider = el('audioProvider').value; save(); setKey(el('apiKey').value.trim()); };
 el('clearKey').onclick = () => setKey('');
 for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => button.closest('dialog').close();
 function applyAppearance() {
@@ -804,9 +895,9 @@ el('fullscreen').onclick = fullscreen;
 document.addEventListener('keydown',event => {
   if (onHome || event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
   if (event.target.matches('input,textarea,select,[contenteditable]')) return;
-  const actions = {' ':flip, Enter:()=>move(1), ArrowLeft:()=>move(-1), r:()=>pronounce(), f:fullscreen};
+  const actions = {' ':flip, Enter:()=>move(1), ArrowRight:()=>move(1), Escape:()=>{ stopAudio(); if (document.fullscreenElement) void document.exitFullscreen(); else showHome(true,true); }, ArrowLeft:()=>move(-1), r:()=>pronounce(), f:fullscreen};
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-  if ((key === ' ' || key === 'Enter') && event.target.closest('button:not(#card),a') && event.target.matches(':focus-visible')) return;
+  if (event.target.closest('a')) return;
   if (!own(actions,key)) return;
   event.preventDefault();
   actions[key]();
